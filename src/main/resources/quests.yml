@@ -1,0 +1,38 @@
+# Шаблоны общих серверных квестов (аналог CommunityQuests)
+# Доступные типы (type): BLOCK_BREAK, BLOCK_PLACE, MOB_KILL, CATCH_FISH, CRAFT_ITEM, ENCHANT_ITEM
+# Режимы (mode): COOP (общая цель) или COMP (соревнование с наградой топ-3)
+
+quests:
+  deepslate_dig:
+    name: "Шахтёрская смена"
+    description: "Добудьте глубинный сланец для стройки спавна"
+    type: BLOCK_BREAK
+    mode: COOP
+    target-material: DEEPSLATE
+    goal: 1500
+    bossbar-color: YELLOW
+    reward-money: 250.0
+    reward-commands:
+      - "say &6[Квест] &fШахтёрская смена завершена! Все участники получили награду."
+
+  fishing_day:
+    name: "Большой улов"
+    description: "Поймайте рыбу всем сервером"
+    type: CATCH_FISH
+    mode: COMP
+    goal: 100
+    bossbar-color: BLUE
+    reward-money: 400.0
+    reward-commands:
+      - "say &b[Квест] &fТурнир Большой улов завершён!"
+
+  monster_hunt:
+    name: "Зачистка подземелий"
+    description: "Победите враждебных мобов в пещерах"
+    type: MOB_KILL
+    mode: COOP
+    target-entity: ZOMBIE
+    goal: 200
+    bossbar-color: RED
+    reward-money: 300.0
+    reward-commands: []

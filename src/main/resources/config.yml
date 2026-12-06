@@ -1,0 +1,231 @@
+# Bob Litematics v18.0.0 — полная кастомизация под любой сервер
+
+branding:
+  # Название вашего сервера (подставляется вместо MineCavern везде в GUI, чате и Discord)
+  server-name: "Bob Litematics"
+  chat-prefix: "&6[Bob Litematics] &r"
+  # Кастомизация приписки валюты (Vault)
+  currency-name: "опалов"
+  currency-short: "оп."
+
+# Кастомизация заголовков и текстов GUI (поддерживаются &-цвета и {server}, {project}, {currency})
+gui-texts:
+  main-title: "&3{server} — Стройки"
+  detail-title: "&2{project}"
+  manage-title: "&6Управление: {project}"
+  gallery-title: "&6Витрина построенных объектов"
+  league-title: "&dСезонная лига строителей"
+  supply-title: "&6Биржа поставок: {project}"
+  team-title: "&aБригада и заявки: {project}"
+  claim-hint: "&6ЛКМ — взяться за добычу (можно нескольким игрокам!)"
+  unclaim-hint: "&cЛКМ — ОТМЕНИТЬ (снять себя с добычи)"
+  priority-hint: "&bПКМ — сменить приоритет (×1 / ×2 / ×3)"
+
+settings:
+  scan-interval-ticks: 100
+  scan-shulkers-inside-containers: true
+  milestones: [25, 50, 75, 100]
+  auto-sync-litematica-on-join: true
+  litematica-sync-delay-ticks: 60
+  litematica-chunk-size: 28000
+  bedrock-prefix: "."
+  max-projects-per-player: 3
+
+storage:
+  type: "YAML"
+  host: "127.0.0.1"
+  port: 3306
+  database: "bob_litematics"
+  username: "root"
+  password: ""
+  table-prefix: "bob_"
+  pool-size: 6
+  use-ssl: false
+  cross-server-sync-seconds: 30
+
+folia:
+  disable-unsafe-displays: true
+  disable-fancynpcs-on-folia: false
+
+zone-hud:
+  enabled: true
+  # BOSSBAR показывает прогресс и количество принятых участников стройки без конфликтов с ActionBar
+  mode: "BOSSBAR"
+  re-enter-cooldown-seconds: 45
+  respect-other-actionbars-ms: 4000
+  bossbar-color: "GREEN"
+
+fancy-npcs:
+  enabled: true
+  auto-spawn-on-create: true
+  remove-on-complete: true
+  remove-on-delete: true
+  corner: "MIN_X_MIN_Z"
+  offset-blocks: 2.5
+  snap-to-ground: true
+  turn-to-player: true
+  turn-to-player-distance: 8
+  entity-type: "PLAYER"
+  skin-mode: "OWNER"
+  fixed-skin: "MHF_Steve"
+  glowing: false
+  scale: 1.0
+  display-name-format: "&6🏗 {project_name} &7({percent}%)"
+  interaction-cooldown-seconds: 1.5
+  chat-card-on-click: true
+  open-ui-on-click: true
+
+zone-borders:
+  enabled: true
+  default-visible: true
+  wall-height: 1.75
+  auto-generate-resourcepack: true
+  build-color-hex: "#2ECC71"
+  storage-color-hex: "#F1C40F"
+  build-item-model: "minecavernprojects:zone_border_build"
+  storage-item-model: "minecavernprojects:zone_border_storage"
+
+ui:
+  mode: "CHEST"
+  custom-commands:
+    main-menu: "hexo-ui screen open projects_main %player%"
+    project-detail: "hexo-ui screen open project_detail %player% %project_id%"
+    top30: "hexo-ui screen open project_top30 %player% %project_id%"
+    manage: "hexo-ui screen open project_manage %player% %project_id%"
+
+luckperms-rewards:
+  enabled: false
+  top1-permission: "boblitematics.title.master_builder"
+  duration-days: 14
+
+season-league:
+  rewards:
+    top1:
+      - "lp user {player} permission settemp boblitematics.title.legend_builder true 30d"
+    top2:
+      - "lp user {player} permission settemp boblitematics.title.master_builder true 30d"
+    top3:
+      - "lp user {player} permission settemp boblitematics.title.pro_builder true 30d"
+
+litematica-upload:
+  enabled: true
+  max-upload-bytes: 2097152
+  max-decompressed-bytes: 16777216
+  max-chunks: 100
+  cooldown-seconds: 30
+
+coreprotect:
+  enabled: true
+  lookup-days: 90
+  only-required-materials: false
+
+webmaps:
+  bluemap-enabled: true
+  squaremap-enabled: true
+  dynmap-enabled: true
+  marker-set-id: "bob_litematics_projects"
+  marker-set-label: "Строительные проекты"
+
+discord-webhook:
+  enabled: false
+  url: ""
+  username: "Bob Litematics"
+
+quests:
+  bossbar-enabled: true
+  auto-scheduler-enabled: false
+  auto-scheduler-interval-minutes: 180
+
+constructor:
+  enabled: true
+  auto-build-on-100-percent: false
+
+project-hooks:
+  on-milestone:
+    - "say &6[Bob Litematics] &eПроект &f{project_name} &eдостиг {milestone}% готовности!"
+  on-complete:
+    - "say &a[Bob Litematics] &2Строительный проект &f{project_name} &2успешно завершён!"
+
+# Настройка плейсхолдеров для чата (FlectonePulse / Chatty / TAB / Scoreboard)
+# Работают оба префикса: %bob_<ключ>% и %mcprojects_<ключ>%
+placeholders:
+  # Префиксы ролей (поддерживаются &-цвета). Для NONE оставьте "", чтобы не было пустых скобок в чате
+  role-prefixes:
+    OWNER: "&6[Гл.Строитель]"
+    ASSISTANT: "&d[Пом.Строителя]"
+    FOREMAN: "&b[Прораб]"
+    SUPPLIER: "&e[Снабженец]"
+    BUILDER: "&a[Строитель]"
+    NONE: ""
+  # Короткие значки ролей для компактного префикса (%bob_role_short%, %bob_chat_prefix_compact%)
+  role-short:
+    OWNER: "&6★"
+    ASSISTANT: "&d✦"
+    FOREMAN: "&b⚒"
+    SUPPLIER: "&e📦"
+    BUILDER: "&a⛏"
+    NONE: ""
+  # Формат тега текущего проекта (%bob_project_prefix%). Пустая строка, если игрок не в проекте
+  project-prefix-format: "&8[&a{project}&8]"
+  # Готовый префикс для чата (%bob_chat_prefix%). Автоматически пустой, если у игрока нет роли/проекта
+  chat-prefix-format: "{role_prefix} &8[&f{project}&8] "
+  # Компактный префикс для чата/TAB (%bob_chat_prefix_compact%)
+  chat-prefix-compact-format: "{role_short} &7{project} "
+  # Префикс сезонной лиги (%bob_league_prefix%). Пустой при 0 очков
+  league-prefix-format: "&8[{tier}&8] "
+  no-project-text: "Нет"
+  no-role-text: "Нет"
+  list-separator: ", "
+
+# Интеграция гильдий и команд (justTeams, SimpleClans, UltimateClans, BetterTeams, Guilds, Parties, Factions, Towny, Lands, HuskTowns)
+guilds:
+  enabled: true
+  # Автоматически привязывать новый проект к гильдии его создателя
+  auto-link-on-create: true
+  # Лидер гильдии автоматически получает права Помощника (ASSISTANT) на все проекты своей гильдии
+  leader-has-assistant-rights: true
+  # Офицеры/заместители гильдии тоже получают права управления проектами гильдии
+  officers-can-manage: false
+  # Участники гильдии могут сразу вступать даже в закрытые проекты своей гильдии без заявки
+  auto-accept-guild-members: true
+
+# Настройки высокой производительности (при большом числе .litematic, зон и игроков)
+performance:
+  # Максимум чанков .litematic за 1 тик на одного игрока (защита от киков и лагов Netty при входе)
+  max-chunks-per-tick-per-player: 2
+  # Максимум памяти (МБ) под кэш готовых пакетов .litematic в ОЗУ (избегает повторного чтения с диска)
+  schematic-cache-max-mb: 48
+  # Максимум одновременных распаковок/валидаций загружаемых .litematic файлов (защита CPU и RAM)
+  max-concurrent-schematic-parses: 2
+  # Сколько активных проектов сканировать за один цикл таймера (Round-Robin вместо скана всех сразу)
+  max-projects-scanned-per-cycle: 6
+  # При входе отправлять схемы только из текущего мира игрока (true — экономит трафик на больших серверах)
+  sync-only-same-world: false
+  # Лимит схем, автоматически отправляемых игроку при входе (в приоритете проекты, где он участвует)
+  max-auto-sync-projects: 25
+
+# Управление отображением кнопок сторонних интеграций в GUI
+# (кнопки автоматически скрываются, если нужный плагин не установлен на сервере)
+integrations:
+  worldedit-enabled: true
+
+# Стилистика и цвета 3D-голограмм TextDisplay (поддерживаются любые HEX-цвета #RRGGBB)
+holograms:
+  title-color: "#5CE1E6"
+  accent-color: "#38BDF8"
+  bar-filled-color: "#34D399"
+  bar-empty-color: "#334155"
+  text-color: "#F1F5F9"
+  muted-color: "#94A3B8"
+  leader-color: "#FBBF24"
+  top-color: "#FB7185"
+  background-hex: "#0F141E"
+  background-alpha: 170
+
+# Интеграция с BulletinBoard (3D-доска записок рядом с NPC каждой стройки)
+bulletin-board:
+  enabled: true
+  # Автоматически ставить доску записок рядом с NPC при создании проекта
+  auto-spawn-on-create: true
+  # Смещение доски от позиции NPC по оси X (в блоках)
+  offset-from-npc-x: 2.0

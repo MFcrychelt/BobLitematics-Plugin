@@ -1,0 +1,47 @@
+plugins {
+    id 'java'
+}
+
+group = 'me.minecavern'
+version = '18.3.1'
+
+repositories {
+    mavenCentral()
+    maven { name = 'papermc'; url = 'https://repo.papermc.io/repository/maven-public/' }
+    maven { name = 'enginehub'; url = 'https://maven.enginehub.org/repo/' }
+    maven { name = 'placeholderapi'; url = 'https://repo.extendedclip.com/content/repositories/placeholderapi/' }
+    maven { name = 'playpro'; url = 'https://maven.playpro.com/' }
+    maven { name = 'bluecolored'; url = 'https://repo.bluecolored.de/releases' }
+    maven { name = 'codemc'; url = 'https://repo.codemc.io/repository/maven-releases/' }
+    maven { name = 'jitpack'; url = 'https://jitpack.io' }
+}
+
+dependencies {
+    compileOnly 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'
+    compileOnly 'com.sk89q.worldedit:worldedit-bukkit:7.3.11'
+    compileOnly 'com.sk89q.worldguard:worldguard-bukkit:7.0.13'
+    compileOnly 'net.coreprotect:coreprotect:22.4'
+    compileOnly 'de.bluecolored:bluemap-api:2.8.1'
+    compileOnly 'com.github.retrooper:packetevents-spigot:2.7.0'
+    compileOnly 'me.clip:placeholderapi:2.11.6'
+    compileOnly 'com.github.MilkBowl:VaultAPI:1.7.1'
+    // Драйверы MySQL/MariaDB и HikariCP (Paper 1.21+ может подгружать через libraries в plugin.yml)
+    compileOnly 'com.zaxxer:HikariCP:5.1.0'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+jar {
+    archiveBaseName.set('BobLitematics')
+}

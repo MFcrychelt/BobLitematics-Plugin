@@ -1,0 +1,77 @@
+name: BobLitematics
+version: 18.3.1
+main: me.minecavern.projects.MineCavernProjectsPlugin
+api-version: '1.21'
+folia-supported: true
+description: Bob Litematics — совместное строительство с синхронизацией Litematica, складом, эскроу, биржей поставок, бригадами, CoreProtect Топ-30, веб-картами и кастомизацией.
+authors: [BobLitematics]
+libraries:
+  - com.zaxxer:HikariCP:5.1.0
+  - org.mariadb.jdbc:mariadb-java-client:3.4.1
+  - com.mysql:mysql-connector-j:9.0.0
+softdepend:
+  - WorldEdit
+  - FastAsyncWorldEdit
+  - WorldGuard
+  - CoreProtect
+  - BlueMap
+  - squaremap
+  - dynmap
+  - Towny
+  - Lands
+  - HuskTowns
+  - GriefPrevention
+  - PlotSquared
+  - justTeams
+  - JustTeams
+  - SimpleClans
+  - UltimateClans
+  - UClans
+  - BetterTeams
+  - Guilds
+  - Parties
+  - Factions
+  - SuperiorSkyblock2
+  - HuskSync
+  - CraftEngine
+  - ItemsAdder
+  - Nexo
+  - Oraxen
+  - FancyNpcs
+  - BulletinBoard
+  - Citizens
+  - Constructor
+  - LuckPerms
+  - MythicMobs
+  - packetevents
+  - ProtocolLib
+  - GameUI
+  - zMenu
+  - Floodgate
+  - Geyser-Spigot
+  - PlaceholderAPI
+  - Vault
+  - ExecutableEvents
+
+commands:
+  bob:
+    description: Главное меню и команды Bob Litematics
+    aliases: [projects, mcp, boblitematics, cq]
+    usage: /bob [help]
+
+permissions:
+  boblitematics.use:
+    description: Базовый доступ к GUI, участию в стройках и квестах
+    default: true
+  boblitematics.propose:
+    description: Возможность предлагать .litematic версии Главному строителю на оценку
+    default: true
+  boblitematics.create:
+    description: Создание и управление собственными строительными зонами
+    default: op
+  boblitematics.upload:
+    description: Загрузка и утверждение .litematic схем
+    default: op
+  boblitematics.admin:
+    description: Полный доступ администратора и видимость кнопки Админ-панели в GUI (настраивается в LuckPerms)
+    default: op
