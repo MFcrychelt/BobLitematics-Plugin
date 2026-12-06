@@ -5,8 +5,8 @@
 ## Скачать
 
 - **Последний релиз:** [GitHub Releases](https://github.com/MFcrychelt/BobLitematics-Plugin/releases/latest)
-- **Артефакт:** `BobLitematics-18.3.1.jar`
-- **Прямая копия в репозитории:** [`dist/BobLitematics-18.3.1.jar`](dist/BobLitematics-18.3.1.jar)
+- **Артефакт:** `BobLitematics-18.3.2.jar`
+- **Прямая копия в репозитории:** [`dist/BobLitematics-18.3.2.jar`](dist/BobLitematics-18.3.2.jar)
 
 ## Требования
 
@@ -17,7 +17,7 @@
 
 ## Установка
 
-1. Положите `BobLitematics-18.3.1.jar` в `plugins/`.
+1. Положите `BobLitematics-18.3.2.jar` в `plugins/`.
 2. Перезапустите сервер.
 3. Настройте `plugins/BobLitematics/config.yml`, `quests.yml` и `projects.yml`.
 4. Выдайте права LuckPerms: `boblitematics.use`, `boblitematics.propose`, `boblitematics.create`, `boblitematics.upload`, `boblitematics.admin`.
@@ -31,7 +31,7 @@
 gradle build
 ```
 
-Готовый jar: `build/libs/BobLitematics-18.3.1.jar`.
+Готовый jar: `build/libs/BobLitematics-18.3.2.jar`.
 
 ## Документация
 

@@ -203,7 +203,7 @@ public class ProjectsCommand implements CommandExecutor, TabCompleter {
                     p.sendMessage(ChatColor.RED + "Сначала выделите зону топором WorldEdit (или /bob pos1 и /bob pos2).");
                     return true;
                 }
-                if (!args[1].matches("^[a-zA-Z0-9_-]{2,32}$")) { p.sendMessage(ChatColor.RED + "ID проекта может содержать только латиницу, цифры, _ и - (от 2 до 32 символов)."); return true; }
+                if (!args[1].matches("^[a-zA-Z0-9_-]{1,32}$")) { p.sendMessage(ChatColor.RED + "ID проекта может содержать только латиницу, цифры, _ и - (от 1 до 32 символов)."); return true; }
                 String name = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
                 if (plugin.getProjectManager().createProject(args[1], name, box, p)) {
                     p.sendMessage(ChatColor.GREEN + "Зона '" + name + "' (" + args[1] + ") создана! Управление: /bob manage " + args[1]);
