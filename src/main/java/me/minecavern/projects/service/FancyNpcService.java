@@ -19,6 +19,7 @@ import org.bukkit.plugin.EventExecutor;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.*;
+import java.util.function.Function;
 
 /**
  * Глубокая интеграция с FancyNpcs 2.x (через безопасную рефлексию):
@@ -63,7 +64,8 @@ public class FancyNpcService implements Listener {
 
         String npcName = "mcp_" + project.getId();
         try {
-            Class<?> pluginCls = Class.forName("de.oliver.fancynpcs.api.FancyNpcsPlugin");
+            Class<?> pluginCls = fancyClass("de.oliver.fancynpcs.api.FancyNpcsPlugin");
+            Class<?> npcApi = fancyClass("de.oliver.fancynpcs.api.Npc");
             Object fnPlugin = pluginCls.getMethod("get").invoke(null);
             Object npcManager = pluginCls.getMethod("getNpcManager").invoke(fnPlugin);
 
@@ -71,10 +73,10 @@ public class FancyNpcService implements Listener {
             Object existing = npcManager.getClass().getMethod("getNpc", String.class).invoke(npcManager, npcName);
             if (existing != null) {
                 existing.getClass().getMethod("removeForAll").invoke(existing);
-                npcManager.getClass().getMethod("removeNpc", existing.getClass()).invoke(npcManager, existing);
+                npcManager.getClass().getMethod("removeNpc", npcApi).invoke(npcManager, existing);
             }
 
-            Class<?> dataCls = Class.forName("de.oliver.fancynpcs.api.NpcData");
+            Class<?> dataCls = fancyClass("de.oliver.fancynpcs.api.NpcData");
             Constructor<?> ctor = dataCls.getConstructor(String.class, UUID.class, Location.class);
             UUID creator = project.getOwnerUuid() != null ? project.getOwnerUuid() : UUID.randomUUID();
             Object data = ctor.newInstance(npcName, creator, loc);
@@ -108,16 +110,17 @@ public class FancyNpcService implements Listener {
             }
 
             Object adapter = pluginCls.getMethod("getNpcAdapter").invoke(fnPlugin);
-            Object npc = adapter.getClass().getMethod("apply", Object.class).invoke(adapter, data);
+            Object npc = Function.class.getMethod("apply", Object.class).invoke(adapter, data);
             npc.getClass().getMethod("setSaveToFile", boolean.class).invoke(npc, false);
             npc.getClass().getMethod("create").invoke(npc);
-            npcManager.getClass().getMethod("registerNpc", npc.getClass()).invoke(npcManager, npc);
+            npcManager.getClass().getMethod("registerNpc", npcApi).invoke(npcManager, npc);
             npc.getClass().getMethod("spawnForAll").invoke(npc);
 
             projectToNpcName.put(project.getId(), npcName);
             npcNameToProjectId.put(npcName.toLowerCase(Locale.ROOT), project.getId());
         } catch (Exception e) {
-            plugin.getLogger().warning("Не удалось создать FancyNpc для " + project.getId() + ": " + e.getMessage());
+            plugin.getLogger().log(java.util.logging.Level.WARNING,
+                    "Не удалось создать FancyNpc для " + project.getId(), e);
         }
     }
 
@@ -126,7 +129,7 @@ public class FancyNpcService implements Listener {
         String npcName = projectToNpcName.get(project.getId());
         if (npcName == null) return;
         try {
-            Class<?> pluginCls = Class.forName("de.oliver.fancynpcs.api.FancyNpcsPlugin");
+            Class<?> pluginCls = fancyClass("de.oliver.fancynpcs.api.FancyNpcsPlugin");
             Object fnPlugin = pluginCls.getMethod("get").invoke(null);
             Object npcManager = pluginCls.getMethod("getNpcManager").invoke(fnPlugin);
             Object npc = npcManager.getClass().getMethod("getNpc", String.class).invoke(npcManager, npcName);
@@ -144,13 +147,14 @@ public class FancyNpcService implements Listener {
         npcNameToProjectId.remove(npcName.toLowerCase(Locale.ROOT));
         if (!available) return;
         try {
-            Class<?> pluginCls = Class.forName("de.oliver.fancynpcs.api.FancyNpcsPlugin");
+            Class<?> pluginCls = fancyClass("de.oliver.fancynpcs.api.FancyNpcsPlugin");
+            Class<?> npcApi = fancyClass("de.oliver.fancynpcs.api.Npc");
             Object fnPlugin = pluginCls.getMethod("get").invoke(null);
             Object npcManager = pluginCls.getMethod("getNpcManager").invoke(fnPlugin);
             Object npc = npcManager.getClass().getMethod("getNpc", String.class).invoke(npcManager, npcName);
             if (npc != null) {
                 npc.getClass().getMethod("removeForAll").invoke(npc);
-                npcManager.getClass().getMethod("removeNpc", npc.getClass()).invoke(npcManager, npc);
+                npcManager.getClass().getMethod("removeNpc", npcApi).invoke(npcManager, npc);
             }
         } catch (Exception ignored) {}
     }
@@ -200,7 +204,7 @@ public class FancyNpcService implements Listener {
     @SuppressWarnings("unchecked")
     private void registerFancyNpcInteractListener() {
         try {
-            Class<? extends Event> eventCls = (Class<? extends Event>) Class.forName("de.oliver.fancynpcs.api.events.NpcInteractEvent");
+            Class<? extends Event> eventCls = (Class<? extends Event>) fancyClass("de.oliver.fancynpcs.api.events.NpcInteractEvent");
             EventExecutor executor = (listener, event) -> {
                 if (!eventCls.isInstance(event)) return;
                 try {
@@ -233,15 +237,15 @@ public class FancyNpcService implements Listener {
         if (customEvent.isCancelled()) return;
 
         if (plugin.getConfig().getBoolean("fancy-npcs.chat-card-on-click", true)) {
-            player.sendMessage(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
-            player.sendMessage(ChatColor.GOLD + "✦ Объект: " + ChatColor.WHITE + project.getDisplayName());
-            player.sendMessage(ChatColor.YELLOW + "Назначение: " + ChatColor.WHITE + project.getPurpose());
-            player.sendMessage(ChatColor.GRAY + "Описание: " + ChatColor.WHITE + project.getDescription());
-            player.sendMessage(ChatColor.AQUA + "Главный строитель: " + ChatColor.WHITE + project.getOwnerName()
-                    + (project.getLinkedSettlement() != null ? ChatColor.DARK_AQUA + " [" + project.getLinkedSettlement() + "]" : ""));
-            player.sendMessage(ChatColor.GREEN + "Готовность: " + ChatColor.WHITE + String.format(Locale.US, "%.1f%%", project.getOverallPercent())
-                    + ChatColor.GRAY + " (построено: " + String.format(Locale.US, "%.1f%%", project.getBuiltPercent()) + ")");
-            player.sendMessage(ChatColor.DARK_GRAY + "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
+            player.sendMessage(me.minecavern.projects.util.BobTheme.CHARCOAL + "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
+            player.sendMessage(me.minecavern.projects.util.BobTheme.COPPER + "◈ Объект: " + me.minecavern.projects.util.BobTheme.IVORY + project.getDisplayName());
+            player.sendMessage(me.minecavern.projects.util.BobTheme.SAND + "Назначение: " + me.minecavern.projects.util.BobTheme.IVORY + project.getPurpose());
+            player.sendMessage(me.minecavern.projects.util.BobTheme.SLATE + "Описание: " + me.minecavern.projects.util.BobTheme.IVORY + project.getDescription());
+            player.sendMessage(me.minecavern.projects.util.BobTheme.SAGE + "Главный строитель: " + me.minecavern.projects.util.BobTheme.IVORY + project.getOwnerName()
+                    + (project.getLinkedSettlement() != null ? me.minecavern.projects.util.BobTheme.MOSS + " [" + project.getLinkedSettlement() + "]" : ""));
+            player.sendMessage(me.minecavern.projects.util.BobTheme.EMERALD + "Готовность: " + me.minecavern.projects.util.BobTheme.IVORY + String.format(Locale.US, "%.1f%%", project.getOverallPercent())
+                    + me.minecavern.projects.util.BobTheme.SLATE + " (построено: " + String.format(Locale.US, "%.1f%%", project.getBuiltPercent()) + ")");
+            player.sendMessage(me.minecavern.projects.util.BobTheme.CHARCOAL + "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
         }
 
         if (plugin.getConfig().getBoolean("fancy-npcs.open-ui-on-click", true)) {
@@ -250,11 +254,23 @@ public class FancyNpcService implements Listener {
     }
 
     private String formatDisplayName(BuildProject p) {
-        String raw = plugin.getConfig().getString("fancy-npcs.display-name-format", "&6🏗 {project_name} &7({percent}%)");
+        String raw = plugin.getConfig().getString("fancy-npcs.display-name-format", "&6{project_name} &7({percent}%)");
         return ChatColor.translateAlternateColorCodes('&', raw
                 .replace("{project_name}", ChatColor.stripColor(p.getDisplayName()))
                 .replace("{owner}", p.getOwnerName())
                 .replace("{percent}", String.format(Locale.US, "%.0f", p.getOverallPercent())));
+    }
+
+    private Class<?> fancyClass(String name) throws ClassNotFoundException {
+        var fn = Bukkit.getPluginManager().getPlugin("FancyNpcs");
+        if (fn != null) {
+            try {
+                return Class.forName(name, true, fn.getClass().getClassLoader());
+            } catch (ClassNotFoundException ignored) {
+                // Fall back to this plugin's class loader below.
+            }
+        }
+        return Class.forName(name);
     }
 
     private void invokeIfPresent(Object target, String method, Class<?>[] types, Object... args) {

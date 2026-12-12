@@ -3,11 +3,11 @@ package me.minecavern.projects.model;
 import org.bukkit.ChatColor;
 
 public enum ProjectRole {
-    OWNER(ChatColor.GOLD + "Главный строитель"),
-    ASSISTANT(ChatColor.LIGHT_PURPLE + "Помощник Гл. строителя"),
-    FOREMAN(ChatColor.AQUA + "Прораб"),
-    SUPPLIER(ChatColor.YELLOW + "Снабженец"),
-    BUILDER(ChatColor.GREEN + "Строитель");
+    OWNER(me.minecavern.projects.util.BobTheme.COPPER + "Главный строитель"),
+    ASSISTANT(me.minecavern.projects.util.BobTheme.ROSE + "Помощник Гл. строителя"),
+    FOREMAN(me.minecavern.projects.util.BobTheme.SAGE + "Прораб"),
+    SUPPLIER(me.minecavern.projects.util.BobTheme.SAND + "Снабженец"),
+    BUILDER(me.minecavern.projects.util.BobTheme.EMERALD + "Строитель");
 
     private final String display;
 

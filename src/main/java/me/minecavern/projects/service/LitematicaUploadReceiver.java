@@ -58,7 +58,7 @@ public class LitematicaUploadReceiver implements PluginMessageListener {
     public void onPluginMessageReceived(@NotNull String channel, @NotNull Player player, byte @NotNull [] message) {
         if (!channel.equals(UPLOAD_CHANNEL) || message.length == 0 || message.length > 40_000) return;
         if (!plugin.getConfig().getBoolean("litematica-upload.enabled", true)) {
-            player.sendMessage(plugin.getChatPrefix() + ChatColor.RED + "Загрузка схем с клиента отключена на сервере.");
+            player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.CORAL + "Загрузка схем с клиента отключена на сервере.");
             return;
         }
 
@@ -95,11 +95,11 @@ public class LitematicaUploadReceiver implements PluginMessageListener {
 
         BuildProject project = plugin.getProjectManager().getProject(projectId);
         if (project == null || project.getLitematic() == null) {
-            player.sendMessage(plugin.getChatPrefix() + ChatColor.RED + "Проект '" + projectId + "' не найден или к нему ещё не привязана схема.");
+            player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.CORAL + "Проект '" + projectId + "' не найден или к нему ещё не привязана схема.");
             return;
         }
         if (!project.canManage(player) && !player.hasPermission("boblitematics.upload")) {
-            player.sendMessage(plugin.getChatPrefix() + ChatColor.RED + "У вас нет прав менять слои этого проекта.");
+            player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.CORAL + "У вас нет прав менять слои этого проекта.");
             return;
         }
 
@@ -107,14 +107,14 @@ public class LitematicaUploadReceiver implements PluginMessageListener {
         plugin.getProjectManager().saveAll();
         plugin.getLitematicaSyncService().broadcastLayerState(project);
 
-        Bukkit.broadcastMessage(ChatColor.LIGHT_PURPLE + "[Litematica] " + ChatColor.WHITE + player.getName()
-                + ChatColor.GRAY + " синхронизировал слои для «" + project.getDisplayName() + "»: "
-                + ChatColor.AQUA + layerMode + ChatColor.GRAY + " (Y/слой=" + single + ", до=" + below + ").");
+        Bukkit.broadcastMessage(me.minecavern.projects.util.BobTheme.ROSE + "[Litematica] " + me.minecavern.projects.util.BobTheme.IVORY + player.getName()
+                + me.minecavern.projects.util.BobTheme.SLATE + " синхронизировал слои для «" + project.getDisplayName() + "»: "
+                + me.minecavern.projects.util.BobTheme.SAGE + layerMode + me.minecavern.projects.util.BobTheme.SLATE + " (Y/слой=" + single + ", до=" + below + ").");
     }
 
     private void handleUploadChunk(Player player, DataInputStream in) throws IOException {
         if (!player.hasPermission("boblitematics.propose") && !player.hasPermission("boblitematics.upload") && !player.hasPermission("boblitematics.admin") && !player.hasPermission("boblitematics.upload")) {
-            player.sendMessage(plugin.getChatPrefix() + ChatColor.RED + "У вас нет права boblitematics.upload для загрузки схем.");
+            player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.CORAL + "У вас нет права boblitematics.upload для загрузки схем.");
             return;
         }
 
@@ -145,7 +145,7 @@ public class LitematicaUploadReceiver implements PluginMessageListener {
 
         if (totalChunks < 1 || totalChunks > maxChunks || chunkIndex < 0 || chunkIndex >= totalChunks || chunkLen < 0 || chunkLen > 32000) {
             sessions.remove(player.getUniqueId());
-            player.sendMessage(plugin.getChatPrefix() + ChatColor.RED + "Отклонено: превышен лимит чанков или размера пакета.");
+            player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.CORAL + "Отклонено: превышен лимит чанков или размера пакета.");
             return;
         }
 
@@ -154,11 +154,11 @@ public class LitematicaUploadReceiver implements PluginMessageListener {
             long prev = lastUploadTime.getOrDefault(player.getUniqueId(), 0L);
             if (now - prev < cooldownMs) {
                 long left = Math.max(1, (cooldownMs - (now - prev)) / 1000L);
-                player.sendMessage(plugin.getChatPrefix() + ChatColor.YELLOW + "Подождите " + left + " сек. перед следующей загрузкой.");
+                player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.SAND + "Подождите " + left + " сек. перед следующей загрузкой.");
                 return;
             }
             if (!sessions.containsKey(player.getUniqueId()) && sessions.size() >= MAX_ACTIVE_UPLOAD_SESSIONS) {
-                player.sendMessage(plugin.getChatPrefix() + ChatColor.YELLOW + "Слишком много одновременных загрузок на сервере. Повторите через пару секунд.");
+                player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.SAND + "Слишком много одновременных загрузок на сервере. Повторите через пару секунд.");
                 return;
             }
             sessions.put(player.getUniqueId(), new UploadSession(
@@ -175,7 +175,7 @@ public class LitematicaUploadReceiver implements PluginMessageListener {
 
         if (session.totalBytes > maxBytes) {
             sessions.remove(player.getUniqueId());
-            player.sendMessage(plugin.getChatPrefix() + ChatColor.RED + "Отклонено: размер схемы превышает лимит (" + (maxBytes / 1024) + " КБ).");
+            player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.CORAL + "Отклонено: размер схемы превышает лимит (" + (maxBytes / 1024) + " КБ).");
             return;
         }
 
@@ -189,17 +189,17 @@ public class LitematicaUploadReceiver implements PluginMessageListener {
     private void processCompleteUpload(Player player, UploadSession s, byte[] fullBytes, int maxDecompressed) {
         BuildProject project = plugin.getProjectManager().getProject(s.projectId);
         if (project == null) {
-            player.sendMessage(plugin.getChatPrefix() + ChatColor.RED + "Проект '" + s.projectId + "' не найден. Сначала создайте зону через /bob create.");
+            player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.CORAL + "Проект '" + s.projectId + "' не найден. Сначала создайте зону через /bob create.");
             return;
         }
         if (!project.canApproveSchematic(player)) {
             if (project.isGuildOnly() && !plugin.getTownGuildHook().isPlayerInLinkedGuild(player, project.getLinkedSettlement())) {
-                player.sendMessage(plugin.getChatPrefix() + ChatColor.RED + "Предлагать схемы в гильдейский проект могут только участники этой гильдии.");
+                player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.CORAL + "Предлагать схемы в гильдейский проект могут только участники этой гильдии.");
                 return;
             }
             long pendingCount = project.getSchematicHistory().stream().filter(v -> !v.isApproved()).count();
             if (pendingCount >= MAX_PENDING_PROPOSALS_PER_PROJECT) {
-                player.sendMessage(plugin.getChatPrefix() + ChatColor.YELLOW + "В этом проекте уже слишком много неподтверждённых версий (" + pendingCount + "). Дождитесь проверки Главным строителем.");
+                player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.SAND + "В этом проекте уже слишком много неподтверждённых версий (" + pendingCount + "). Дождитесь проверки Главным строителем.");
                 return;
             }
         }
@@ -209,7 +209,7 @@ public class LitematicaUploadReceiver implements PluginMessageListener {
             try {
                 if (!parseSemaphore.tryAcquire(15, java.util.concurrent.TimeUnit.SECONDS)) {
                     plugin.getScheduler().runGlobal(() ->
-                            player.sendMessage(ChatColor.YELLOW + "[Bob Litematics] Сервер сейчас обрабатывает другие схемы. Повторите загрузку через пару секунд."));
+                            player.sendMessage(me.minecavern.projects.util.BobTheme.SAND + "[Bob Litematics] Сервер сейчас обрабатывает другие схемы. Повторите загрузку через пару секунд."));
                     return;
                 }
                 acquired = true;
@@ -228,7 +228,7 @@ public class LitematicaUploadReceiver implements PluginMessageListener {
                     if (uploadEv.isCancelled()) return;
                     if (!autoApprove) {
                         plugin.getProjectManager().saveAll();
-                        player.sendMessage(plugin.getChatPrefix() + ChatColor.YELLOW + "Схема сохранена как v" + ver.getVersion()
+                        player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.SAND + "Схема сохранена как v" + ver.getVersion()
                                 + " (SHA: " + ver.getShortHash() + ") и ожидает утверждения архитектором: /bob schematic approve " + project.getId());
                         return;
                     }
@@ -247,13 +247,13 @@ public class LitematicaUploadReceiver implements PluginMessageListener {
                     plugin.getDiscordWebhookService().notifyBlueprintUpdated(project, player.getName(), parsedMaterials.size());
                     plugin.getWebMapService().refreshAllMaps();
 
-                    player.sendMessage(plugin.getChatPrefix() + ChatColor.GREEN + "Схема '" + project.getDisplayName()
+                    player.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.EMERALD + "Схема '" + project.getDisplayName()
                             + "' загружена (" + s.ox + ", " + s.oy + ", " + s.oz + ", слои: " + s.layerMode
                             + ") и разослана всем игрокам!");
                 });
             } catch (Exception e) {
                 plugin.getScheduler().runGlobal(() ->
-                        player.sendMessage(ChatColor.RED + "[Bob Litematics] Файл отклонён проверкой безопасности: " + e.getMessage()));
+                        player.sendMessage(me.minecavern.projects.util.BobTheme.CORAL + "[Bob Litematics] Файл отклонён проверкой безопасности: " + e.getMessage()));
             } finally {
                 if (acquired) parseSemaphore.release();
             }

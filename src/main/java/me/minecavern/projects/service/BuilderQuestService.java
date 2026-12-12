@@ -62,9 +62,39 @@ public class BuilderQuestService {
 
         if (rawPoints > 0) {
             String matName = plugin.getCustomItemService().prettyName(itemKey);
-            player.sendMessage(ChatColor.GOLD + "[Квест-очки " + project.getOwnerName() + "] "
-                    + ChatColor.GREEN + "+" + rawPoints + " очков " + ChatColor.GRAY + "за " + matName
-                    + " (" + prio.getDisplay() + ChatColor.GRAY + ")");
+            player.sendMessage(me.minecavern.projects.util.BobTheme.COPPER + "[Квест-очки " + project.getOwnerName() + "] "
+                    + me.minecavern.projects.util.BobTheme.EMERALD + "+" + rawPoints + " очков " + me.minecavern.projects.util.BobTheme.SLATE + "за " + matName
+                    + " (" + prio.getDisplay() + me.minecavern.projects.util.BobTheme.SLATE + ")");
+        }
+        saveAll();
+    }
+
+    /**
+     * Бонусные очки за установку/снятие кастомных блоков из катализаторов.
+     * Идут в тот же рейтинг владельца проекта, что и очки за материалы.
+     */
+    public void awardCustomBlockBonus(BuildProject project, Player player, String itemKey, int deltaBlocks) {
+        if (project == null || player == null || itemKey == null || deltaBlocks == 0) return;
+        if (!plugin.getConfig().getBoolean("custom-block-bonuses.enabled", true)) return;
+
+        int pointsPerBlock = plugin.getConfig().getInt("custom-block-bonuses.points-per-block", 1);
+        var overrides = plugin.getConfig().getConfigurationSection("custom-block-bonuses.blocks");
+        if (overrides != null && overrides.isSet(itemKey)) {
+            pointsPerBlock = overrides.getInt(itemKey, pointsPerBlock);
+        }
+        int points = pointsPerBlock * deltaBlocks;
+        if (points == 0) return;
+
+        String ownerKey = project.getOwnerName().toLowerCase(Locale.ROOT);
+        Map<String, QuestPointsEntry> board = ownerLeaderboards.computeIfAbsent(ownerKey, k -> new ConcurrentHashMap<>());
+        QuestPointsEntry entry = board.computeIfAbsent(player.getName().toLowerCase(Locale.ROOT),
+                k -> new QuestPointsEntry(player.getName(), 0, 0));
+        entry.addMaterialPoints(points);
+
+        if (points > 0 && plugin.getConfig().getBoolean("custom-block-bonuses.notify", false)) {
+            player.sendMessage(me.minecavern.projects.util.BobTheme.COPPER + "[Бонус стройки] "
+                    + me.minecavern.projects.util.BobTheme.EMERALD + "+" + points + " очков "
+                    + me.minecavern.projects.util.BobTheme.SLATE + "за " + plugin.getCustomItemService().prettyName(itemKey));
         }
         saveAll();
     }
@@ -73,11 +103,11 @@ public class BuilderQuestService {
         ProgressSprintQuest q = new ProgressSprintQuest(
                 project.getId(), project.getOwnerName(), start, end, targetDeltaPercent, pointsPool);
         sprintQuests.put(project.getId(), q);
-        Bukkit.broadcastMessage(ChatColor.GOLD + "⏱ [Квест на прогресс] " + ChatColor.WHITE + project.getOwnerName()
-                + ChatColor.YELLOW + " объявил спринт на «" + project.getDisplayName() + "»! "
-                + ChatColor.AQUA + start.format(TIME_FMT) + "–" + end.format(TIME_FMT)
-                + ChatColor.GRAY + " | Цель: " + ChatColor.GREEN + "+" + String.format(Locale.US, "%.0f%%", targetDeltaPercent)
-                + ChatColor.GRAY + " | Фонд: " + ChatColor.GOLD + pointsPool + " очков");
+        Bukkit.broadcastMessage(me.minecavern.projects.util.BobTheme.COPPER + "⏱ [Квест на прогресс] " + me.minecavern.projects.util.BobTheme.IVORY + project.getOwnerName()
+                + me.minecavern.projects.util.BobTheme.SAND + " объявил спринт на «" + project.getDisplayName() + "»! "
+                + me.minecavern.projects.util.BobTheme.SAGE + start.format(TIME_FMT) + "–" + end.format(TIME_FMT)
+                + me.minecavern.projects.util.BobTheme.SLATE + " | Цель: " + me.minecavern.projects.util.BobTheme.EMERALD + "+" + String.format(Locale.US, "%.0f%%", targetDeltaPercent)
+                + me.minecavern.projects.util.BobTheme.SLATE + " | Фонд: " + me.minecavern.projects.util.BobTheme.COPPER + pointsPool + " очков");
         tickSprintQuests();
     }
 
@@ -110,9 +140,9 @@ public class BuilderQuestService {
 
             if (!q.isStarted() && q.isWithinWindow(now)) {
                 q.markStarted(project.getBuiltPercent());
-                Bukkit.broadcastMessage(ChatColor.GREEN + "▶ [Квест на прогресс НАЧАЛСЯ] "
-                        + ChatColor.GOLD + "«" + project.getDisplayName() + "» "
-                        + ChatColor.GRAY + "(до " + q.getEndTime().format(TIME_FMT) + ", нужно +"
+                Bukkit.broadcastMessage(me.minecavern.projects.util.BobTheme.EMERALD + "▶ [Квест на прогресс НАЧАЛСЯ] "
+                        + me.minecavern.projects.util.BobTheme.COPPER + "«" + project.getDisplayName() + "» "
+                        + me.minecavern.projects.util.BobTheme.SLATE + "(до " + q.getEndTime().format(TIME_FMT) + ", нужно +"
                         + String.format(Locale.US, "%.0f%%", q.getTargetDeltaPercent()) + " стройки)!");
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.2f);
@@ -135,7 +165,7 @@ public class BuilderQuestService {
 
     private void finishSprint(BuildProject project, ProgressSprintQuest q, boolean success, double gained) {
         if (!success) {
-            Bukkit.broadcastMessage(ChatColor.RED + "✖ [Квест на прогресс] Время вышло для «"
+            Bukkit.broadcastMessage(me.minecavern.projects.util.BobTheme.CORAL + "✖ [Квест на прогресс] Время вышло для «"
                     + project.getDisplayName() + "»! Набрано +" + String.format(Locale.US, "%.1f%%", Math.max(0, gained))
                     + " из +" + String.format(Locale.US, "%.0f%%", q.getTargetDeltaPercent()) + ".");
             return;
@@ -162,9 +192,9 @@ public class BuilderQuestService {
         }
         saveAll();
 
-        Bukkit.broadcastMessage(ChatColor.GREEN + "🏆 [Квест на прогресс ВЫПОЛНЕН!] «" + project.getDisplayName()
+        Bukkit.broadcastMessage(me.minecavern.projects.util.BobTheme.EMERALD + "[Квест на прогресс ВЫПОЛНЕН!] «" + project.getDisplayName()
                 + "» (строитель: " + q.getOwnerName() + ")! "
-                + (summary.isEmpty() ? "" : ChatColor.GOLD + "Лидеры: " + ChatColor.WHITE + summary));
+                + (summary.isEmpty() ? "" : me.minecavern.projects.util.BobTheme.COPPER + "Лидеры: " + me.minecavern.projects.util.BobTheme.IVORY + summary));
     }
 
     public List<QuestPointsEntry> getOwnerLeaderboard(String ownerName, int limit) {

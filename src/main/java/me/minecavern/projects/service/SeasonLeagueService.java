@@ -77,7 +77,7 @@ public class SeasonLeagueService {
                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
             }
         }
-        Bukkit.broadcastMessage(ChatColor.GOLD + "🏆 [Сезонная лига] Итоги (" + seasonName + ") подведены и награды выданы Топ-3 строителям!");
+        Bukkit.broadcastMessage(me.minecavern.projects.util.BobTheme.COPPER + "[Сезонная лига] Итоги (" + seasonName + ") подведены и награды выданы Топ-3 строителям!");
     }
 
     public void resetSeason(String newSeasonName) {

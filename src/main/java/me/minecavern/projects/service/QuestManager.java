@@ -71,7 +71,7 @@ public class QuestManager {
     public void startSchedulerIfEnabled() {
         if (!plugin.getConfig().getBoolean("quests.auto-scheduler-enabled", false)) return;
         long periodTicks = Math.max(5L, plugin.getConfig().getLong("quests.auto-scheduler-interval-minutes", 180L)) * 60L * 20L;
-        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+        plugin.getScheduler().runGlobalTimer(() -> {
             if (activeQuest == null && !templates.isEmpty()) {
                 List<String> keys = new ArrayList<>(templates.keySet());
                 startQuest(keys.get(new Random().nextInt(keys.size())));
@@ -102,8 +102,8 @@ public class QuestManager {
                 }
             }
         }
-        Bukkit.broadcastMessage(ChatColor.GOLD + "[Квест] " + ChatColor.YELLOW + "Начался общий квест: "
-                + ChatColor.WHITE + activeQuest.getName() + ChatColor.GRAY + " — " + activeQuest.getDescription());
+        Bukkit.broadcastMessage(me.minecavern.projects.util.BobTheme.COPPER + "[Квест] " + me.minecavern.projects.util.BobTheme.SAND + "Начался общий квест: "
+                + me.minecavern.projects.util.BobTheme.IVORY + activeQuest.getName() + me.minecavern.projects.util.BobTheme.SLATE + " — " + activeQuest.getDescription());
         Bukkit.getPluginManager().callEvent(new me.minecavern.projects.api.event.ServerQuestStartEvent(activeQuest));
         return true;
     }
@@ -114,7 +114,7 @@ public class QuestManager {
             bossBar = null;
         }
         if (announce && activeQuest != null) {
-            Bukkit.broadcastMessage(ChatColor.GOLD + "[Квест] " + ChatColor.RED + "Квест " + activeQuest.getName() + " остановлен.");
+            Bukkit.broadcastMessage(me.minecavern.projects.util.BobTheme.COPPER + "[Квест] " + me.minecavern.projects.util.BobTheme.CORAL + "Квест " + activeQuest.getName() + " остановлен.");
         }
         activeQuest = null;
     }
@@ -186,7 +186,7 @@ public class QuestManager {
 
     private String formatBossBarTitle() {
         if (activeQuest == null) return "";
-        return ChatColor.GOLD + activeQuest.getName() + ChatColor.GRAY + " ["
-                + ChatColor.GREEN + activeQuest.getCurrentProgress() + "/" + activeQuest.getGoal() + ChatColor.GRAY + "]";
+        return me.minecavern.projects.util.BobTheme.COPPER + activeQuest.getName() + me.minecavern.projects.util.BobTheme.SLATE + " ["
+                + me.minecavern.projects.util.BobTheme.EMERALD + activeQuest.getCurrentProgress() + "/" + activeQuest.getGoal() + me.minecavern.projects.util.BobTheme.SLATE + "]";
     }
 }

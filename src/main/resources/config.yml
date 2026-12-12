@@ -3,25 +3,26 @@
 branding:
   # Название вашего сервера (подставляется вместо MineCavern везде в GUI, чате и Discord)
   server-name: "Bob Litematics"
-  chat-prefix: "&6[Bob Litematics] &r"
+  chat-prefix: "&#E09145▎ &#E8C496Bob&#6FD6A5Litematics &#6E6A66» &r"
   # Кастомизация приписки валюты (Vault)
   currency-name: "опалов"
   currency-short: "оп."
 
 # Кастомизация заголовков и текстов GUI (поддерживаются &-цвета и {server}, {project}, {currency})
 gui-texts:
-  main-title: "&3{server} — Стройки"
+  main-title: "&#4FA882{server} — Стройки"
   detail-title: "&2{project}"
-  manage-title: "&6Управление: {project}"
-  gallery-title: "&6Витрина построенных объектов"
-  league-title: "&dСезонная лига строителей"
-  supply-title: "&6Биржа поставок: {project}"
-  team-title: "&aБригада и заявки: {project}"
-  claim-hint: "&6ЛКМ — взяться за добычу (можно нескольким игрокам!)"
-  unclaim-hint: "&cЛКМ — ОТМЕНИТЬ (снять себя с добычи)"
-  priority-hint: "&bПКМ — сменить приоритет (×1 / ×2 / ×3)"
+  manage-title: "&#E09145Управление: {project}"
+  gallery-title: "&#E09145Витрина построенных объектов"
+  league-title: "&#D988B9Сезонная лига строителей"
+  supply-title: "&#E09145Биржа поставок: {project}"
+  team-title: "&#5CCB8FБригада и заявки: {project}"
+  claim-hint: "&#E09145ЛКМ — взяться за добычу (можно нескольким игрокам!)"
+  unclaim-hint: "&#E06C75ЛКМ — ОТМЕНИТЬ (снять себя с добычи)"
+  priority-hint: "&#6FD6A5ПКМ — сменить приоритет (×1 / ×2 / ×3)"
 
 settings:
+  language: "ru_RU" # ru_RU | en_US
   scan-interval-ticks: 100
   scan-shulkers-inside-containers: true
   milestones: [25, 50, 75, 100]
@@ -70,15 +71,17 @@ fancy-npcs:
   fixed-skin: "MHF_Steve"
   glowing: false
   scale: 1.0
-  display-name-format: "&6🏗 {project_name} &7({percent}%)"
+  display-name-format: "&#E09145{project_name} &#A8A29E({percent}%)"
   interaction-cooldown-seconds: 1.5
   chat-card-on-click: true
   open-ui-on-click: true
 
 zone-borders:
+  # true = тонкая ванильная сетка из BlockDisplay (стекло), не требует ресурспака!
+  vanilla-glass-grid: false
   enabled: true
   default-visible: true
-  wall-height: 1.75
+  wall-height: 2.5
   auto-generate-resourcepack: true
   build-color-hex: "#2ECC71"
   storage-color-hex: "#F1C40F"
@@ -142,35 +145,35 @@ constructor:
 
 project-hooks:
   on-milestone:
-    - "say &6[Bob Litematics] &eПроект &f{project_name} &eдостиг {milestone}% готовности!"
+    - "say &#E09145[Bob Litematics] &#E8C496Проект &#F4EFEA{project_name} &#E8C496достиг {milestone}% готовности!"
   on-complete:
-    - "say &a[Bob Litematics] &2Строительный проект &f{project_name} &2успешно завершён!"
+    - "say &#5CCB8F[Bob Litematics] &2Строительный проект &#F4EFEA{project_name} &2успешно завершён!"
 
 # Настройка плейсхолдеров для чата (FlectonePulse / Chatty / TAB / Scoreboard)
 # Работают оба префикса: %bob_<ключ>% и %mcprojects_<ключ>%
 placeholders:
   # Префиксы ролей (поддерживаются &-цвета). Для NONE оставьте "", чтобы не было пустых скобок в чате
   role-prefixes:
-    OWNER: "&6[Гл.Строитель]"
-    ASSISTANT: "&d[Пом.Строителя]"
-    FOREMAN: "&b[Прораб]"
-    SUPPLIER: "&e[Снабженец]"
-    BUILDER: "&a[Строитель]"
+    OWNER: "&#E09145[Гл.Строитель]"
+    ASSISTANT: "&#D988B9[Пом.Строителя]"
+    FOREMAN: "&#6FD6A5[Прораб]"
+    SUPPLIER: "&#E8C496[Снабженец]"
+    BUILDER: "&#5CCB8F[Строитель]"
     NONE: ""
   # Короткие значки ролей для компактного префикса (%bob_role_short%, %bob_chat_prefix_compact%)
   role-short:
-    OWNER: "&6★"
-    ASSISTANT: "&d✦"
-    FOREMAN: "&b⚒"
-    SUPPLIER: "&e📦"
-    BUILDER: "&a⛏"
+    OWNER: "&#E09145★"
+    ASSISTANT: "&#D988B9◈"
+    FOREMAN: "&#6FD6A5"
+    SUPPLIER: "&#E8C496"
+    BUILDER: "&#5CCB8F"
     NONE: ""
   # Формат тега текущего проекта (%bob_project_prefix%). Пустая строка, если игрок не в проекте
-  project-prefix-format: "&8[&a{project}&8]"
+  project-prefix-format: "&8[&#5CCB8F{project}&8]"
   # Готовый префикс для чата (%bob_chat_prefix%). Автоматически пустой, если у игрока нет роли/проекта
-  chat-prefix-format: "{role_prefix} &8[&f{project}&8] "
+  chat-prefix-format: "{role_prefix} &8[&#F4EFEA{project}&8] "
   # Компактный префикс для чата/TAB (%bob_chat_prefix_compact%)
-  chat-prefix-compact-format: "{role_short} &7{project} "
+  chat-prefix-compact-format: "{role_short} &#A8A29E{project} "
   # Префикс сезонной лиги (%bob_league_prefix%). Пустой при 0 очков
   league-prefix-format: "&8[{tier}&8] "
   no-project-text: "Нет"
@@ -211,14 +214,14 @@ integrations:
 
 # Стилистика и цвета 3D-голограмм TextDisplay (поддерживаются любые HEX-цвета #RRGGBB)
 holograms:
-  title-color: "#5CE1E6"
-  accent-color: "#38BDF8"
-  bar-filled-color: "#34D399"
+  title-color: "#E09145"
+  accent-color: "#6FD6A5"
+  bar-filled-color: "#5CCB8F"
   bar-empty-color: "#334155"
-  text-color: "#F1F5F9"
-  muted-color: "#94A3B8"
-  leader-color: "#FBBF24"
-  top-color: "#FB7185"
+  text-color: "#F4EFEA"
+  muted-color: "#A8A29E"
+  leader-color: "#E8C496"
+  top-color: "#E06C75"
   background-hex: "#0F141E"
   background-alpha: 170
 
@@ -229,3 +232,194 @@ bulletin-board:
   auto-spawn-on-create: true
   # Смещение доски от позиции NPC по оси X (в блоках)
   offset-from-npc-x: 2.0
+
+# Этап 1 (v19.0): Умный склад, фильтр мусора и визуальная отладка
+storage-filter:
+  # REJECT_DROP — запрещать класть неподходящие предметы в сундук категории
+  # IGNORE_LOG  — не засчитывать очки и записывать нарушителя в Журнал прораба
+  # OFF         — фильтр выключен
+  mode: "IGNORE_LOG"
+
+smart-storage:
+  debug-default-radius: 28
+
+# Этап 2 (v19.0): Ванильная экономика, Сейф фонда, Уровни доверия и Ордена
+economy:
+  # VANILLA_ITEMS (алмазы/руда) | VAULT | HYBRID
+  mode: "VANILLA_ITEMS"
+  vanilla-currency-values:
+    DIAMOND: 1.0
+    DIAMOND_BLOCK: 9.0
+    DIAMOND_ORE: 2.0
+    DEEPSLATE_DIAMOND_ORE: 2.0
+    NETHERITE_INGOT: 16.0
+    EMERALD_BLOCK: 3.0
+
+impact-diamonds:
+  enabled: true
+  blocks-per-diamond: 256.0
+  materials-per-diamond: 256.0
+
+trust:
+  protect-zone-from-apprentices: true
+  auto-promote-blocks: 100
+
+season-orders:
+  rank-1-custom-item: ""
+  rank-2-custom-item: ""
+  rank-3-custom-item: ""
+  rank-1-custom-model-data: 0
+  rank-2-custom-model-data: 0
+  rank-3-custom-model-data: 0
+
+# Этап 3 (v19.0): Умная стройка, Геймификация, Ванильный UX, Веб-JSON API и Локализация
+vanilla-ux:
+  block-radar:
+    # По умолчанию выключен — каждый игрок может включить лично командой /bob radar или в Профиле
+    enabled: false
+
+smart-build:
+  missing-highlight:
+    unlock-percent: 98.0
+    cooldown-seconds: 10
+    max-points: 10
+  layer-finisher:
+    min-layer-blocks: 20
+    bonus-points: 25
+  golden-block:
+    interval-seconds: 360
+    duration-seconds: 180
+    bonus-points: 40
+  quality-control:
+    bonus-points: 3
+
+custom-block-bonuses:
+  # Зоны больше этого объёма не сканируются на кастомные блоки: бонус сбрасывается.
+  max-zone-volume: 500000
+  guild-value:
+    enabled: true
+    # Базовая ценность в эффективных блоках для гильдейских очков.
+    default: 1.0
+    blocks:
+      "craftengine:minecavern:abyss_arch": 1
+      "craftengine:minecavern:abyss_bricks": 1
+      "craftengine:minecavern:abyss_carved": 1
+      "craftengine:minecavern:abyss_chiseled": 1
+      "craftengine:minecavern:abyss_monolith": 12
+      "craftengine:minecavern:abyss_pillar": 1
+      "craftengine:minecavern:abyss_polished": 1
+      "craftengine:minecavern:abyss_tiles": 1
+      "craftengine:minecavern:alchemist_lamp": 2
+      "craftengine:minecavern:amethyst_brick": 4
+      "craftengine:minecavern:basalt_bricks": 4
+      "craftengine:minecavern:basalt_carved": 4
+      "craftengine:minecavern:basalt_chiseled": 4
+      "craftengine:minecavern:basalt_pillar": 4
+      "craftengine:minecavern:basalt_polished": 4
+      "craftengine:minecavern:basalt_tiles": 4
+      "craftengine:minecavern:blackstone_herringbone": 1
+      "craftengine:minecavern:blackstone_layered": 1
+      "craftengine:minecavern:blackstone_pillar": 1
+      "craftengine:minecavern:blackstone_tiles": 1
+      "craftengine:minecavern:calcite_bricks": 1
+      "craftengine:minecavern:calcite_carved": 1
+      "craftengine:minecavern:calcite_pillar": 1
+      "craftengine:minecavern:calcite_tiles": 1
+      "craftengine:minecavern:city_core": 12
+      "craftengine:minecavern:copper_riveted_plates": 1
+      "craftengine:minecavern:copper_shingles": 1
+      "craftengine:minecavern:crystal_lantern": 2
+      "craftengine:minecavern:crystal_spire": 12
+      "craftengine:minecavern:crystal_tile": 4
+      "craftengine:minecavern:dark_oak_framed_planks": 1
+      "craftengine:minecavern:dark_oak_parquet": 1
+      "craftengine:minecavern:dark_oak_timber_frame": 1
+      "craftengine:minecavern:dark_oak_vertical_planks": 1
+      "craftengine:minecavern:deepslate_ashlar": 1
+      "craftengine:minecavern:deepslate_herringbone": 1
+      "craftengine:minecavern:deepslate_layered": 1
+      "craftengine:minecavern:deepslate_shingles": 1
+      "craftengine:minecavern:ember_lamp": 2
+      "craftengine:minecavern:ember_tile": 4
+      "craftengine:minecavern:frost_bricks": 4
+      "craftengine:minecavern:frost_carved": 4
+      "craftengine:minecavern:frost_chiseled": 4
+      "craftengine:minecavern:frost_lamp": 4
+      "craftengine:minecavern:frost_pillar": 4
+      "craftengine:minecavern:frost_polished": 4
+      "craftengine:minecavern:frost_tiles": 4
+      "craftengine:minecavern:gilded_arch": 1
+      "craftengine:minecavern:gilded_bricks": 1
+      "craftengine:minecavern:gilded_carved": 1
+      "craftengine:minecavern:gilded_chiseled": 1
+      "craftengine:minecavern:gilded_pillar": 1
+      "craftengine:minecavern:gilded_slate": 1
+      "craftengine:minecavern:gilded_tiles": 1
+      "craftengine:minecavern:gold_trim": 2
+      "craftengine:minecavern:guild_monolith": 12
+      "craftengine:minecavern:limestone_block": 1
+      "craftengine:minecavern:marble_arch": 1
+      "craftengine:minecavern:marble_bricks": 1
+      "craftengine:minecavern:marble_carved": 1
+      "craftengine:minecavern:marble_chiseled": 1
+      "craftengine:minecavern:marble_pillar": 1
+      "craftengine:minecavern:marble_polished": 1
+      "craftengine:minecavern:marble_tiles": 1
+      "craftengine:minecavern:mushroom_bricks": 4
+      "craftengine:minecavern:mushroom_carved": 4
+      "craftengine:minecavern:mushroom_pillar": 4
+      "craftengine:minecavern:mushroom_tiles": 4
+      "craftengine:minecavern:neon_vein": 2
+      "craftengine:minecavern:obsidian_brick": 4
+      "craftengine:minecavern:oxidized_copper_shingles": 1
+      "craftengine:minecavern:oxidized_riveted_plates": 1
+      "craftengine:minecavern:sandstone_bricks": 1
+      "craftengine:minecavern:sandstone_tiles": 1
+      "craftengine:minecavern:spore_block": 4
+      "craftengine:minecavern:spore_lamp": 2
+      "craftengine:minecavern:spruce_framed_planks": 1
+      "craftengine:minecavern:spruce_parquet": 1
+      "craftengine:minecavern:spruce_shingles": 1
+      "craftengine:minecavern:spruce_vertical_planks": 1
+      "craftengine:minecavern:sulfide_bricks": 4
+      "craftengine:minecavern:sulfide_tiles": 4
+      "craftengine:minecavern:sulfur_block": 4
+      "craftengine:minecavern:terracotta_herringbone": 1
+      "craftengine:minecavern:terracotta_shingles": 1
+      "craftengine:minecavern:tuff_ashlar": 1
+      "craftengine:minecavern:tuff_framed": 1
+      "craftengine:minecavern:tuff_herringbone": 1
+      "craftengine:minecavern:tuff_layered": 1
+      "craftengine:minecavern:voidstone": 2
+  # Бонусные очки за установку кастомных блоков (CraftEngine/ItemsAdder/Nexo/Oraxen),
+  # в том числе блоков, скрафченных с катализаторами. Очки идут в рейтинг владельца стройки.
+  enabled: true
+  # Базовое количество очков за один установленный блок.
+  points-per-block: 1
+  # Писать в чат о каждом бонусе (по умолчанию выключено, чтобы не спамить).
+  notify: false
+  # Индивидуальные бонусы по ID кастомного предмета:
+  blocks:
+    # "craftengine:minecavern:abyss_arch": 2
+    # "craftengine:minecavern:abyss_bricks": 2
+
+social:
+  respect:
+    enabled: true
+    cooldown-minutes: 60
+    bonus-points: 10
+    # COMMAND_ONLY (0% конфликтов) | SHIFT_RIGHT_CLICK (пустая рука в зоне стройки) | BOTH
+    trigger-mode: "COMMAND_ONLY"
+
+web-api:
+  export-json: true
+  refresh-seconds: 30
+  http:
+    # Встроенный HTTP-сервер /api/status выключен по умолчанию для безопасности
+    enabled: false
+    host: "127.0.0.1"
+    port: 8765
+
+worldguard:
+  # true = запрещать /bob create при пересечении с чужим WG-приватом, false = только предупреждать
+  block-foreign-overlap: false

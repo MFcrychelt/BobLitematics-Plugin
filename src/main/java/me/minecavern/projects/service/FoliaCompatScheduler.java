@@ -92,6 +92,21 @@ public class FoliaCompatScheduler {
         }
     }
 
+    public void runGlobalDelayed(Runnable task, long delayTicks) {
+        if (!plugin.isEnabled()) return;
+        if (!folia) {
+            Bukkit.getScheduler().runTaskLater(plugin, task, Math.max(1L, delayTicks));
+            return;
+        }
+        try {
+            Object global = Bukkit.class.getMethod("getGlobalRegionScheduler").invoke(null);
+            Consumer<Object> consumer = ignored -> task.run();
+            global.getClass().getMethod("runDelayed", org.bukkit.plugin.Plugin.class, Consumer.class, long.class)
+                    .invoke(global, plugin, consumer, Math.max(1L, delayTicks));
+        } catch (Exception ignored) {
+        }
+    }
+
     public void runGlobalTimer(Runnable task, long delayTicks, long periodTicks) {
         if (!plugin.isEnabled()) return;
         if (!folia) {

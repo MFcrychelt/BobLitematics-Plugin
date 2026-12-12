@@ -241,9 +241,9 @@ public class TownGuildHook {
             ProjectRole role = (guild.isLeader(online.getUniqueId()) || guild.isOfficer(online.getUniqueId()))
                     ? ProjectRole.FOREMAN : ProjectRole.BUILDER;
             project.acceptMember(online.getName(), online.getUniqueId(), role);
-            online.sendMessage((plugin != null ? plugin.getChatPrefix() : ChatColor.GOLD + "[Bob Litematics] ")
-                    + ChatColor.GREEN + "Вы автоматически добавлены в проект гильдии «" + project.getDisplayName()
-                    + "» (роль: " + role.getDisplay() + ChatColor.GREEN + ")!");
+            online.sendMessage((plugin != null ? plugin.getChatPrefix() : me.minecavern.projects.util.BobTheme.COPPER + "[Bob Litematics] ")
+                    + me.minecavern.projects.util.BobTheme.EMERALD + "Вы автоматически добавлены в проект гильдии «" + project.getDisplayName()
+                    + "» (роль: " + role.getDisplay() + me.minecavern.projects.util.BobTheme.EMERALD + ")!");
             added++;
         }
         // 2. Оффлайн-участники по UUID/никам из гильдии
@@ -278,12 +278,12 @@ public class TownGuildHook {
         if (project == null || project.getLinkedSettlement() == null || project.getLinkedSettlement().isBlank()) return 0;
         String guildTitle = stripProviderPrefix(project.getLinkedSettlement());
         var b = project.getBuildRegion();
-        String msg = (plugin != null ? plugin.getChatPrefix() : ChatColor.GOLD + "[Bob Litematics] ")
-                + ChatColor.LIGHT_PURPLE + "[Гильдия " + guildTitle + "] "
-                + ChatColor.GOLD + actor.getName() + ChatColor.YELLOW + " созывает на стройку «"
+        String msg = (plugin != null ? plugin.getChatPrefix() : me.minecavern.projects.util.BobTheme.COPPER + "[Bob Litematics] ")
+                + me.minecavern.projects.util.BobTheme.ROSE + "[Гильдия " + guildTitle + "] "
+                + me.minecavern.projects.util.BobTheme.COPPER + actor.getName() + me.minecavern.projects.util.BobTheme.SAND + " созывает на стройку «"
                 + project.getDisplayName() + "»! "
-                + (customText != null && !customText.isBlank() ? ChatColor.WHITE + customText + " " : "")
-                + ChatColor.AQUA + "(" + b.getCenterX() + ", " + b.getCenterY() + ", " + b.getCenterZ() + ")";
+                + (customText != null && !customText.isBlank() ? me.minecavern.projects.util.BobTheme.IVORY + customText + " " : "")
+                + me.minecavern.projects.util.BobTheme.SAGE + "(" + b.getCenterX() + ", " + b.getCenterY() + ", " + b.getCenterZ() + ")";
         int sent = 0;
         for (Player member : getOnlineGuildMembers(project.getLinkedSettlement())) {
             member.sendMessage(msg);

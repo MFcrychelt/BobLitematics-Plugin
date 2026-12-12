@@ -19,6 +19,7 @@ public class BuildProject {
     private BoundingBox3D storageRegion;
     private LitematicPlacementInfo litematic;
     private final Map<String, Integer> requiredItems = new LinkedHashMap<>();
+    private final Map<Material, String> placeholderMappings = new LinkedHashMap<>();
     private final Map<String, ItemStack> customIcons = new HashMap<>();
     private final Map<String, MaterialProgress> progressCache = new LinkedHashMap<>();
     private final Map<String, BuilderStat> builderStats = new java.util.concurrent.ConcurrentHashMap<>();
@@ -26,6 +27,9 @@ public class BuildProject {
     private final List<String> completionCommands = new ArrayList<>();
     private boolean countPlacedBlocks = true;
     private int containerCount = 0;
+    private int customBlocksPlaced = 0;
+    private double customBlockValue = 0.0;
+    private final Map<String, CustomBlockPlacement> customBlockLedger = new LinkedHashMap<>();
     private double rewardPool = 0.0;
     private int constructorNpcId = -1;
     private String constructorSchematic;
@@ -41,6 +45,28 @@ public class BuildProject {
     private String completedAt;
     private String hologramLocation; // world,x,y,z
     private String boardLocation; // world,x,y,z,yaw
+    private final StorageRegistry storageRegistry = new StorageRegistry();
+    private final Map<String, TrustLevel> trustLevels = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, BarterContract> barterContracts = new java.util.concurrent.ConcurrentHashMap<>();
+    private final List<ProjectJournalEntry> journal = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private String escrowSafeCoordKey;
+    private final Map<UUID, Map<Material, Integer>> physicalEscrowDeposits = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID, String> physicalEscrowNames = new java.util.concurrent.ConcurrentHashMap<>();
+    private double physicalEscrowDiamonds = 0.0;
+    private int minSupplierLevel = 0;
+    private int minMasonLevel = 0;
+    private int minDecoratorLevel = 0;
+    private AntiMisplaceMode antiMisplaceMode = AntiMisplaceMode.HIGHLIGHT;
+    private boolean layerQueueEnabled = false;
+    private double layerQueueThreshold = 98.0;
+    private boolean goldenBlockEnabled = true;
+    private int activeLayerY = Integer.MIN_VALUE;
+    private String blueprintTableCoordKey;
+    private String firstBlockPlacer;
+    private String firstBlockAt;
+    private String lastBlockPlacer;
+    private String lastBlockAt;
+    private final List<String> timelapseSnapshots = new java.util.concurrent.CopyOnWriteArrayList<>();
     private boolean closed = false; // false = открытый (вход в 1 клик), true = закрытый (по заявке)
     private boolean guildOnly = false; // true = вступать могут только участники привязанной гильдии
     private final Set<String> pendingJoinRequests = java.util.concurrent.ConcurrentHashMap.newKeySet(); // ники, подавшие заявку
@@ -82,6 +108,13 @@ public class BuildProject {
     public void setCountPlacedBlocks(boolean countPlacedBlocks) { this.countPlacedBlocks = countPlacedBlocks; }
     public int getContainerCount() { return containerCount; }
     public void setContainerCount(int containerCount) { this.containerCount = containerCount; }
+    public int getCustomBlocksPlaced() { return customBlocksPlaced; }
+    public void setCustomBlocksPlaced(int customBlocksPlaced) { this.customBlocksPlaced = Math.max(0, customBlocksPlaced); }
+    public void addCustomBlocksPlaced(int delta) { this.customBlocksPlaced = Math.max(0, this.customBlocksPlaced + delta); }
+    public double getCustomBlockValue() { return customBlockValue; }
+    public void setCustomBlockValue(double customBlockValue) { this.customBlockValue = Math.max(0.0, customBlockValue); }
+    public void addCustomBlockValue(double delta) { this.customBlockValue = Math.max(0.0, this.customBlockValue + delta); }
+    public Map<String, CustomBlockPlacement> getCustomBlockLedger() { return customBlockLedger; }
     public double getRewardPool() { return rewardPool; }
     public void setRewardPool(double rewardPool) { this.rewardPool = Math.max(0.0, rewardPool); }
     public int getConstructorNpcId() { return constructorNpcId; }
@@ -196,6 +229,85 @@ public class BuildProject {
     public void setCompletedAt(String completedAt) { this.completedAt = completedAt; }
     public String getHologramLocation() { return hologramLocation; }
     public void setHologramLocation(String hologramLocation) { this.hologramLocation = hologramLocation; }
+    public StorageRegistry getStorageRegistry() { return storageRegistry; }
+    public Map<String, TrustLevel> getTrustLevels() { return trustLevels; }
+    public TrustLevel getTrustLevel(String playerName) {
+        if (playerName == null) return TrustLevel.APPRENTICE;
+        if (ownerName != null && ownerName.equalsIgnoreCase(playerName)) return TrustLevel.MASTER;
+        ProjectRole r = teamRoles.get(playerName.toLowerCase(Locale.ROOT));
+        if (r == ProjectRole.OWNER || r == ProjectRole.ASSISTANT || r == ProjectRole.FOREMAN) return TrustLevel.MASTER;
+        return trustLevels.getOrDefault(playerName.toLowerCase(Locale.ROOT), TrustLevel.APPRENTICE);
+    }
+    public void setTrustLevel(String playerName, TrustLevel lvl) {
+        if (playerName != null && lvl != null) trustLevels.put(playerName.toLowerCase(Locale.ROOT), lvl);
+    }
+    public Map<String, BarterContract> getBarterContracts() { return barterContracts; }
+    public List<ProjectJournalEntry> getJournal() { return journal; }
+    public void addJournalEntry(String category, String msg) {
+        if (msg == null || msg.isBlank()) return;
+        String time = new java.text.SimpleDateFormat("dd.MM HH:mm").format(new Date());
+        journal.add(0, new ProjectJournalEntry(time, category, msg));
+        while (journal.size() > 50) journal.remove(journal.size() - 1);
+    }
+    public String getEscrowSafeCoordKey() { return escrowSafeCoordKey; }
+    public void setEscrowSafeCoordKey(String k) { this.escrowSafeCoordKey = k; }
+    public Map<UUID, Map<Material, Integer>> getPhysicalEscrowDeposits() { return physicalEscrowDeposits; }
+    public Map<UUID, String> getPhysicalEscrowNames() { return physicalEscrowNames; }
+    public double getPhysicalEscrowDiamonds() { return physicalEscrowDiamonds; }
+    public void setPhysicalEscrowDiamonds(double v) { this.physicalEscrowDiamonds = Math.max(0.0, v); }
+    public void recordPhysicalEscrowDeposit(UUID uuid, String name, Material mat, int delta) {
+        if (uuid == null || mat == null || delta <= 0) return;
+        if (name != null) physicalEscrowNames.put(uuid, name);
+        physicalEscrowDeposits.computeIfAbsent(uuid, k -> new java.util.concurrent.ConcurrentHashMap<>())
+                .merge(mat, delta, Integer::sum);
+    }
+    public void recalculatePhysicalEscrowDiamonds(me.minecavern.projects.service.VanillaEconomyService svc) {
+        double sum = 0.0;
+        for (Map<Material, Integer> m : physicalEscrowDeposits.values()) {
+            for (var e : m.entrySet()) sum += e.getValue() * svc.getDiamondValue(e.getKey());
+        }
+        this.physicalEscrowDiamonds = sum;
+    }
+    public int getMinSupplierLevel() { return minSupplierLevel; }
+    public void setMinSupplierLevel(int v) { this.minSupplierLevel = Math.max(0, Math.min(10, v)); }
+    public int getMinMasonLevel() { return minMasonLevel; }
+    public void setMinMasonLevel(int v) { this.minMasonLevel = Math.max(0, Math.min(10, v)); }
+    public int getMinDecoratorLevel() { return minDecoratorLevel; }
+    public void setMinDecoratorLevel(int v) { this.minDecoratorLevel = Math.max(0, Math.min(10, v)); }
+    public AntiMisplaceMode getAntiMisplaceMode() { return antiMisplaceMode != null ? antiMisplaceMode : AntiMisplaceMode.HIGHLIGHT; }
+    public void setAntiMisplaceMode(AntiMisplaceMode mode) { this.antiMisplaceMode = mode != null ? mode : AntiMisplaceMode.HIGHLIGHT; }
+    public boolean isLayerQueueEnabled() { return layerQueueEnabled; }
+    public void setLayerQueueEnabled(boolean v) { this.layerQueueEnabled = v; }
+    public double getLayerQueueThreshold() { return layerQueueThreshold; }
+    public void setLayerQueueThreshold(double v) { this.layerQueueThreshold = Math.max(90.0, Math.min(100.0, v)); }
+    public boolean isGoldenBlockEnabled() { return goldenBlockEnabled; }
+    public void setGoldenBlockEnabled(boolean v) { this.goldenBlockEnabled = v; }
+    public int getActiveLayerY() { return activeLayerY; }
+    public void setActiveLayerY(int y) { this.activeLayerY = y; }
+    public String getBlueprintTableCoordKey() { return blueprintTableCoordKey; }
+    public void setBlueprintTableCoordKey(String coordKey) { this.blueprintTableCoordKey = coordKey; }
+    public String getFirstBlockPlacer() { return firstBlockPlacer; }
+    public void setFirstBlockPlacer(String name) { this.firstBlockPlacer = name; }
+    public String getFirstBlockAt() { return firstBlockAt; }
+    public void setFirstBlockAt(String date) { this.firstBlockAt = date; }
+    public String getLastBlockPlacer() { return lastBlockPlacer; }
+    public void setLastBlockPlacer(String name) { this.lastBlockPlacer = name; }
+    public String getLastBlockAt() { return lastBlockAt; }
+    public void setLastBlockAt(String date) { this.lastBlockAt = date; }
+    public List<String> getTimelapseSnapshots() { return timelapseSnapshots; }
+
+    public void recordStonePlacement(String playerName) {
+        if (playerName == null || playerName.isBlank()) return;
+        String now = new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm").format(new Date());
+        if (firstBlockPlacer == null || firstBlockPlacer.isBlank()) {
+            firstBlockPlacer = playerName;
+            firstBlockAt = now;
+            addJournalEntry("MILESTONE", "Первый камень заложил " + playerName + "!");
+        }
+        lastBlockPlacer = playerName;
+        lastBlockAt = now;
+    }
+
     public String getBoardLocation() { return boardLocation; }
     public void setBoardLocation(String boardLocation) { this.boardLocation = boardLocation; }
 
@@ -345,13 +457,54 @@ public class BuildProject {
         setRequirement("vanilla:" + material.name(), amount, null);
     }
 
+    public Map<Material, String> getPlaceholderMappings() {
+        return placeholderMappings;
+    }
+
+    public void setPlaceholderMapping(Material material, String customKey) {
+        if (material == null || customKey == null || customKey.isBlank() || customKey.startsWith("vanilla:")) {
+            if (material != null) placeholderMappings.remove(material);
+        } else {
+            placeholderMappings.put(material, customKey);
+        }
+        applyPlaceholderMappings();
+    }
+
+    public void removePlaceholderMapping(Material material) {
+        if (material != null) placeholderMappings.remove(material);
+    }
+
+    /** Replaces vanilla requirement keys with selected custom block IDs. */
+    public void applyPlaceholderMappings() {
+        if (placeholderMappings.isEmpty()) return;
+        Set<Material> mapped = new LinkedHashSet<>(placeholderMappings.keySet());
+        for (Material material : mapped) {
+            String customKey = placeholderMappings.get(material);
+            if (customKey == null) continue;
+            String vanillaKey = "vanilla:" + material.name();
+            Integer count = requiredItems.get(vanillaKey);
+            if (count == null || count <= 0) continue;
+            ItemStack icon = customIcons.get(vanillaKey);
+            requiredItems.remove(vanillaKey);
+            progressCache.remove(vanillaKey);
+            customIcons.remove(vanillaKey);
+            int existing = requiredItems.getOrDefault(customKey, 0);
+            setRequirement(customKey, existing + count, icon);
+        }
+    }
+
     public void replaceVanillaRequirements(Map<Material, Integer> map) {
+        // Новая схема — старый реестр кастомных блоков больше не относится к проекту.
+        customBlockLedger.clear();
+        customBlocksPlaced = 0;
+        customBlockValue = 0.0;
         // Сохраняем кастомные требования, заменяем только ванильные блоки схемы
         requiredItems.keySet().removeIf(k -> k.startsWith("vanilla:"));
         progressCache.keySet().removeIf(k -> k.startsWith("vanilla:"));
         for (Map.Entry<Material, Integer> e : map.entrySet()) {
             setVanillaRequirement(e.getKey(), e.getValue());
         }
+        applyPlaceholderMappings();
     }
 
     public Set<Material> getTrackedVanillaMaterials() {
@@ -360,6 +513,17 @@ public class BuildProject {
             if (key.startsWith("vanilla:")) {
                 Material m = Material.matchMaterial(key.substring(8));
                 if (m != null) set.add(m);
+            }
+        }
+        return set;
+    }
+
+    public Set<String> getTrackedCustomItems() {
+        Set<String> set = new LinkedHashSet<>();
+        for (String key : requiredItems.keySet()) {
+            if (key.startsWith("craftengine:") || key.startsWith("itemsadder:")
+                    || key.startsWith("nexo:") || key.startsWith("oraxen:")) {
+                set.add(key);
             }
         }
         return set;

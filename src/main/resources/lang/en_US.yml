@@ -1,0 +1,11 @@
+# Bob Litematics v19.0 — English Localization (en_US)
+prefix: "&#E09145▎ &#E8C496Bob&#6FD6A5Litematics &#6E6A66» &r"
+smart-build:
+  radar-on: "&#5CCB8FBlock Radar enabled. Aim at a blueprint spot while holding the matching block."
+  radar-off: "&#E8C496Block Radar disabled."
+  sounds-on: "&#5CCB8FBuild streak & radar sounds enabled."
+  sounds-off: "&#E8C496Build streak & radar sounds muted."
+  smart-settings-saved: "&#5CCB8FSmart Build settings saved."
+social:
+  respect-sent: "&#5CCB8FYou thanked builder &#E09145{player}&#5CCB8F."
+  respect-received: "&#E09145{player} &#5CCB8Fthanked you for helping on the build."

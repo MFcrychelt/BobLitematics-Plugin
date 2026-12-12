@@ -4,6 +4,7 @@ import me.minecavern.projects.MineCavernProjectsPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.block.Block;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -27,6 +28,8 @@ public class CustomItemService {
     private final boolean hasItemsAdder;
     private final boolean hasNexo;
     private final boolean hasOraxen;
+    private Method ceIsCustomBlock;
+    private Method ceGetCustomBlockState;
 
     public CustomItemService(MineCavernProjectsPlugin plugin) {
         this.plugin = plugin;
@@ -34,6 +37,39 @@ public class CustomItemService {
         this.hasItemsAdder = Bukkit.getPluginManager().isPluginEnabled("ItemsAdder");
         this.hasNexo = Bukkit.getPluginManager().isPluginEnabled("Nexo");
         this.hasOraxen = Bukkit.getPluginManager().isPluginEnabled("Oraxen");
+        if (hasCraftEngine) {
+            try {
+                Class<?> api = Class.forName("net.momirealms.craftengine.bukkit.api.CraftEngineBlocks");
+                ceIsCustomBlock = api.getMethod("isCustomBlock", Block.class);
+                ceGetCustomBlockState = api.getMethod("getCustomBlockState", Block.class);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** Detects a CraftEngine custom block in the world (for zone scans). */
+    public String identifyBlock(Block block) {
+        if (block == null || !hasCraftEngine || ceIsCustomBlock == null || ceGetCustomBlockState == null) return null;
+        try {
+            Object custom = ceIsCustomBlock.invoke(null, block);
+            if (!(custom instanceof Boolean b) || !b) return null;
+            Object state = ceGetCustomBlockState.invoke(null, block);
+            if (state == null) return null;
+            Object holder = state.getClass().getMethod("owner").invoke(state);
+            Object definition = holder.getClass().getMethod("value").invoke(holder);
+            Object key = definition.getClass().getMethod("id").invoke(definition);
+            return key != null ? "craftengine:" + key.toString().toLowerCase(Locale.ROOT) : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    /** Weighted guild value configured in BobLitematics config. */
+    public double guildValue(String itemKey) {
+        if (itemKey == null || !plugin.getConfig().getBoolean("custom-block-bonuses.guild-value.enabled", true)) return 0.0;
+        double fallback = plugin.getConfig().getDouble("custom-block-bonuses.guild-value.default", 1.0);
+        var values = plugin.getConfig().getConfigurationSection("custom-block-bonuses.guild-value.blocks");
+        return values != null ? values.getDouble(itemKey, fallback) : fallback;
     }
 
     public String getActiveProvidersSummary() {

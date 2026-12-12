@@ -49,6 +49,19 @@ public class ProjectManager {
     public boolean createProject(String id, String displayName, BoundingBox3D buildRegion, Player creator) {
         String key = id.toLowerCase(Locale.ROOT);
         if (projects.containsKey(key)) return false;
+        if (creator != null && plugin.getWorldGuardHook().isPresent()) {
+            String foreignRg = plugin.getWorldGuardHook().findForeignOverlappingRegion(buildRegion.getWorld(), buildRegion, creator);
+            if (foreignRg != null) {
+                if (plugin.getConfig().getBoolean("worldguard.block-foreign-overlap", false)) {
+                    creator.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.CORAL
+                            + "Нельзя создать зону стройки: пересечение с чужим приватом WorldGuard «" + foreignRg + "»!");
+                    return false;
+                } else {
+                    creator.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.SAND
+                            + "Внимание: зона пересекается с приватом WorldGuard «" + foreignRg + "».");
+                }
+            }
+        }
         BuildProject project = new BuildProject(key, displayName, buildRegion);
         if (creator != null) {
             project.setOwner(creator.getUniqueId(), creator.getName());
@@ -70,6 +83,7 @@ public class ProjectManager {
             plugin.getBulletinBoardService().spawnDefaultNearNpc(project);
         }
         plugin.getWebMapService().refreshAllMaps();
+        if (plugin.getWebApiService() != null) plugin.getWebApiService().refreshNow();
         return true;
     }
 
@@ -106,16 +120,16 @@ public class ProjectManager {
                 plugin.getLogger().info("[AdminAudit] " + actor.getName() + " transferred project '"
                         + project.getId() + "' from " + oldOwnerName + " to " + newOwner.getName());
             }
-            actor.sendMessage(plugin.getChatPrefix() + ChatColor.GREEN + "Проект «" + project.getDisplayName()
-                    + "» передан новому Главному строителю: " + ChatColor.GOLD + newOwner.getName()
-                    + ChatColor.GRAY + " (вы сохранили роль Помощника Гл. строителя).");
+            actor.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.EMERALD + "Проект «" + project.getDisplayName()
+                    + "» передан новому Главному строителю: " + me.minecavern.projects.util.BobTheme.COPPER + newOwner.getName()
+                    + me.minecavern.projects.util.BobTheme.SLATE + " (вы сохранили роль Помощника Гл. строителя).");
             actor.playSound(actor.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.1f);
         }
 
-        newOwner.sendMessage(plugin.getChatPrefix() + ChatColor.GOLD + "👑 Вы стали Главным строителем проекта «"
-                + project.getDisplayName() + "»" + ChatColor.GRAY + " (передал: "
+        newOwner.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.COPPER + "Вы стали Главным строителем проекта «"
+                + project.getDisplayName() + "»" + me.minecavern.projects.util.BobTheme.SLATE + " (передал: "
                 + (actor != null ? actor.getName() : oldOwnerName) + ").");
-        newOwner.sendMessage(ChatColor.GRAY + "Откройте управление проектом: " + ChatColor.YELLOW + "/bob manage " + project.getId());
+        newOwner.sendMessage(me.minecavern.projects.util.BobTheme.SLATE + "Откройте управление проектом: " + me.minecavern.projects.util.BobTheme.SAND + "/bob manage " + project.getId());
         newOwner.playSound(newOwner.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 0.9f, 1.2f);
         return true;
     }
@@ -126,6 +140,8 @@ public class ProjectManager {
         refundEscrow(removed);
         if (plugin.getGuiManager() != null) plugin.getGuiManager().closePrizeEditorsForProject(removed.getId());
         plugin.getPrizePoolService().refundAllPoolsToOwner(removed);
+        if (plugin.getVanillaEconomyService() != null) plugin.getVanillaEconomyService().refundPhysicalEscrow(removed);
+        if (plugin.getSmartBuildService() != null) plugin.getSmartBuildService().cleanupProject(removed.getId());
         plugin.getLitematicaSyncService().broadcastRemoval(removed.getId());
         plugin.getHologramService().removeHologram(removed.getId());
         if (plugin.getBulletinBoardService() != null) plugin.getBulletinBoardService().removeBoard(removed.getId());
@@ -227,9 +243,13 @@ public class ProjectManager {
      * O(1) инкрементальное обновление счётчика поставленных блоков без тяжёлого обхода всей зоны.
      */
     public void adjustPlacedBlock(BuildProject project, Material material, int delta) {
-        if (project == null || material == null || delta == 0) return;
-        String key = "vanilla:" + material.name();
-        MaterialProgress mp = project.getProgressCache().get(key);
+        if (material == null) return;
+        adjustPlacedBlock(project, "vanilla:" + material.name(), delta);
+    }
+
+    public void adjustPlacedBlock(BuildProject project, String itemKey, int delta) {
+        if (project == null || itemKey == null || delta == 0) return;
+        MaterialProgress mp = project.getProgressCache().get(itemKey);
         if (mp != null) {
             mp.setCounts(mp.getInStorage(), Math.max(0, mp.getPlacedInZone() + delta));
             checkMilestones(project);
@@ -241,7 +261,7 @@ public class ProjectManager {
      */
     public void scheduleDebouncedContainerScan(BuildProject project) {
         if (project == null || !pendingContainerScans.add(project.getId())) return;
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+        plugin.getScheduler().runGlobalDelayed(() -> {
             pendingContainerScans.remove(project.getId());
             scanContainersOnly(project);
         }, 40L);
@@ -283,7 +303,29 @@ public class ProjectManager {
         World storageWorld = storage.getWorld();
         int containersFound = 0;
 
-        if (storageWorld != null) {
+        StorageRegistry reg = project.getStorageRegistry();
+        if (storageWorld != null && reg.isWhitelistedMode()) {
+            Set<Location> visitedDoubleChestSides = new HashSet<>();
+            for (String ck : reg.getBlockToAnchor().keySet()) {
+                int[] xyz = StorageDebugVisualizer.parseCoords(ck);
+                if (xyz == null) continue;
+                if (!storageWorld.isChunkLoaded(xyz[0] >> 4, xyz[2] >> 4)) continue;
+                BlockState tile = storageWorld.getBlockAt(xyz[0], xyz[1], xyz[2]).getState();
+                if (!(tile instanceof Container container)) continue;
+                if (tile instanceof Chest || tile instanceof Barrel) {
+                    Inventory inv = container.getInventory();
+                    if (inv instanceof DoubleChestInventory dci) {
+                        Location left = dci.getLeftSide().getLocation();
+                        Location right = dci.getRightSide().getLocation();
+                        if (visitedDoubleChestSides.contains(tile.getLocation())) continue;
+                        if (left != null) visitedDoubleChestSides.add(left);
+                        if (right != null) visitedDoubleChestSides.add(right);
+                    }
+                    containersFound++;
+                    countInventory(inv, trackedKeys, storageCounts, scanShulkers);
+                }
+            }
+        } else if (storageWorld != null) {
             Set<Location> visitedDoubleChestSides = new HashSet<>();
             int minCX = storage.getMinX() >> 4, maxCX = storage.getMaxX() >> 4;
             int minCZ = storage.getMinZ() >> 4, maxCZ = storage.getMaxZ() >> 4;
@@ -318,18 +360,44 @@ public class ProjectManager {
             BoundingBox3D build = project.getBuildRegion();
             World buildWorld = build.getWorld();
             Set<Material> trackedVanilla = project.getTrackedVanillaMaterials();
-            if (buildWorld != null && !trackedVanilla.isEmpty() && build.getVolume() <= 500_000L) {
+            Set<String> trackedCustom = project.getTrackedCustomItems();
+            CustomItemService customItems = plugin.getCustomItemService();
+            long maxCustomScanVolume = Math.max(1L,
+                    plugin.getConfig().getLong("custom-block-bonuses.max-zone-volume", 500_000L));
+            if (buildWorld != null && build.getVolume() > maxCustomScanVolume) {
+                // Слишком большая зона: не доверяем инкрементальным счётчикам кастомных блоков.
+                project.setCustomBlocksPlaced(0);
+                project.setCustomBlockValue(0.0);
+            } else if (buildWorld != null && (!trackedVanilla.isEmpty() || !trackedCustom.isEmpty())
+                    && build.getVolume() <= 500_000L) {
+                int scannedCustom = 0;
+                double customValue = 0.0;
+                Map<String, CustomBlockPlacement> ledger = project.getCustomBlockLedger();
                 for (int x = build.getMinX(); x <= build.getMaxX(); x++) {
                     for (int z = build.getMinZ(); z <= build.getMaxZ(); z++) {
                         if (!buildWorld.isChunkLoaded(x >> 4, z >> 4)) continue;
                         for (int y = build.getMinY(); y <= build.getMaxY(); y++) {
-                            Material type = buildWorld.getBlockAt(x, y, z).getType();
+                            org.bukkit.block.Block block = buildWorld.getBlockAt(x, y, z);
+                            Material type = block.getType();
                             if (trackedVanilla.contains(type)) {
                                 placedCounts.merge("vanilla:" + type.name(), 1, Integer::sum);
+                            }
+                            String customKey = customItems.identifyBlock(block);
+                            if (customKey != null) {
+                                CustomBlockPlacement placement = ledger.get(StorageRegistry.coordKey(block));
+                                if (placement != null && customKey.equals(placement.itemKey())) {
+                                    scannedCustom++;
+                                    customValue += customItems.guildValue(customKey);
+                                    if (trackedCustom.contains(customKey)) {
+                                        placedCounts.merge(customKey, 1, Integer::sum);
+                                    }
+                                }
                             }
                         }
                     }
                 }
+                project.setCustomBlocksPlaced(scannedCustom);
+                project.setCustomBlockValue(customValue);
             }
         }
 
@@ -380,6 +448,10 @@ public class ProjectManager {
                 for (String cmd : plugin.getConfig().getStringList("project-hooks.on-milestone")) {
                     dispatchHookCommand(cmd, project, m);
                 }
+                String snap = java.time.LocalDateTime.now().withNano(0) + " | " + m + "% | участников=" + project.getAcceptedMemberCount();
+                project.getTimelapseSnapshots().add(snap);
+                project.addJournalEntry("MILESTONE", "Достигнута веха " + m + "% готовности!");
+                plugin.getWebMapService().refreshAllMaps();
                 plugin.getDiscordWebhookService().notifyMilestone(project, m);
                 Bukkit.getPluginManager().callEvent(new me.minecavern.projects.api.event.ProjectMilestoneEvent(project, m));
                 saveAll();
@@ -388,6 +460,7 @@ public class ProjectManager {
     }
 
     public void completeProject(BuildProject project) {
+        if (project != null) scanProject(project);
         project.setState(ProjectState.COMPLETED);
         project.setCompletedAt(java.time.LocalDate.now().toString());
         plugin.getLitematicaSyncService().broadcastRemoval(project.getId());
@@ -395,9 +468,12 @@ public class ProjectManager {
         plugin.getHologramService().spawnCompletedPlaque(project);
         plugin.getBorderDisplayService().removeBordersForProject(project.getId());
         Bukkit.getPluginManager().callEvent(new me.minecavern.projects.api.event.ProjectCompleteEvent(project));
+        GuildPoolHook.recordCompletionToJournal(project);
         plugin.getWebMapService().refreshAllMaps();
         distributeBuilderRewards(project);
         plugin.getPrizePoolService().distributeAllPools(project);
+        if (plugin.getVanillaEconomyService() != null) plugin.getVanillaEconomyService().distributePhysicalEscrow(project);
+        if (plugin.getSmartBuildService() != null) plugin.getSmartBuildService().deliverChronicleBookOnComplete(project);
         plugin.getLuckPermsHook().rewardTopBuilder(project);
         if (plugin.getConfig().getBoolean("fancy-npcs.remove-on-complete", true)) {
             plugin.getFancyNpcService().removeNpc(project.getId());
@@ -483,12 +559,79 @@ public class ProjectManager {
                 project.setState(ProjectState.ACTIVE);
             }
             project.setCountPlacedBlocks(sec.getBoolean("count-placed-blocks", true));
+            project.setCustomBlocksPlaced(sec.getInt("custom-blocks-placed", 0));
+            project.setCustomBlockValue(sec.getDouble("custom-block-value", 0.0));
             project.setRewardPool(sec.getDouble("reward-pool", 0.0));
             project.setConstructorNpcId(sec.getInt("constructor-npc-id", -1));
             project.setConstructorSchematic(sec.getString("constructor-schematic"));
             project.setCompletedAt(sec.getString("completed-at"));
             project.setHologramLocation(sec.getString("hologram-location"));
             project.setBoardLocation(sec.getString("board-location"));
+            project.setEscrowSafeCoordKey(sec.getString("escrow-safe"));
+            project.setPhysicalEscrowDiamonds(sec.getDouble("escrow-safe-diamonds", 0.0));
+            project.setMinSupplierLevel(sec.getInt("min-supplier-lvl", 0));
+            project.setMinMasonLevel(sec.getInt("min-mason-lvl", 0));
+            project.setMinDecoratorLevel(sec.getInt("min-decorator-lvl", 0));
+            project.setAntiMisplaceMode(me.minecavern.projects.model.AntiMisplaceMode.fromString(sec.getString("smart-build.anti-misplace", "HIGHLIGHT")));
+            project.setLayerQueueEnabled(sec.getBoolean("smart-build.layer-queue-enabled", false));
+            project.setLayerQueueThreshold(sec.getDouble("smart-build.layer-queue-threshold", 98.0));
+            project.setGoldenBlockEnabled(sec.getBoolean("smart-build.golden-block-enabled", true));
+            project.setActiveLayerY(sec.getInt("smart-build.active-layer-y", Integer.MIN_VALUE));
+            project.setBlueprintTableCoordKey(sec.getString("smart-build.blueprint-table", null));
+            project.setFirstBlockPlacer(sec.getString("stones.first-placer", null));
+            project.setFirstBlockAt(sec.getString("stones.first-at", null));
+            project.setLastBlockPlacer(sec.getString("stones.last-placer", null));
+            project.setLastBlockAt(sec.getString("stones.last-at", null));
+            project.getTimelapseSnapshots().addAll(sec.getStringList("timelapse-snapshots"));
+            ConfigurationSection trSec = sec.getConfigurationSection("trust-levels");
+            if (trSec != null) {
+                for (String tk : trSec.getKeys(false)) {
+                    try { project.setTrustLevel(tk, TrustLevel.valueOf(trSec.getString(tk, "APPRENTICE"))); } catch (Exception ignored) {}
+                }
+            }
+            for (String jLine : sec.getStringList("journal")) {
+                String[] jp = jLine.split("\\|", 3);
+                if (jp.length == 3) project.getJournal().add(new ProjectJournalEntry(jp[0], jp[1], jp[2]));
+            }
+            ConfigurationSection srSec = sec.getConfigurationSection("storage-registry");
+            if (srSec != null) {
+                StorageRegistry sr = project.getStorageRegistry();
+                sr.setTrashFilterMode(srSec.getString("trash-filter-mode", "INHERIT"));
+                sr.setMaxRowLength(srSec.getInt("max-row-length", 64));
+                sr.setOnlyRequiredInSchematic(srSec.getBoolean("only-required-in-schematic", true));
+                sr.setProtectContainersFromBuilders(srSec.getBoolean("protect-containers", true));
+                sr.getConflictBlocks().addAll(srSec.getStringList("conflict-blocks"));
+                ConfigurationSection catsSec = srSec.getConfigurationSection("categories");
+                if (catsSec != null) {
+                    for (String cid : catsSec.getKeys(false)) {
+                        ConfigurationSection cs = catsSec.getConfigurationSection(cid);
+                        if (cs == null) continue;
+                        Material ic = Material.matchMaterial(cs.getString("icon", "CHEST"));
+                        StorageCategory cat = new StorageCategory(cid, cs.getString("name", cid), ic, cs.getBoolean("allow-all-project", false));
+                        cat.getAllowedItemKeys().addAll(cs.getStringList("items"));
+                        sr.getCategories().put(cat.getId(), cat);
+                    }
+                }
+                ConfigurationSection ancSec = srSec.getConfigurationSection("anchors");
+                if (ancSec != null) {
+                    for (String aid : ancSec.getKeys(false)) {
+                        ConfigurationSection as = ancSec.getConfigurationSection(aid);
+                        if (as == null) continue;
+                        StorageAnchor.AnchorMode mode = StorageAnchor.AnchorMode.SINGLE;
+                        try { mode = StorageAnchor.AnchorMode.valueOf(as.getString("mode", "SINGLE")); } catch (Exception ignored) {}
+                        org.bukkit.block.BlockFace bf = org.bukkit.block.BlockFace.NORTH;
+                        try { bf = org.bukkit.block.BlockFace.valueOf(as.getString("facing", "NORTH")); } catch (Exception ignored) {}
+                        Integer sx = as.contains("sign-x") ? as.getInt("sign-x") : null;
+                        Integer sy = as.contains("sign-y") ? as.getInt("sign-y") : null;
+                        Integer sz = as.contains("sign-z") ? as.getInt("sign-z") : null;
+                        StorageAnchor a = new StorageAnchor(aid, as.getString("category", ""), as.getString("world", "world"),
+                                as.getInt("ax"), as.getInt("ay"), as.getInt("az"), sx, sy, sz, mode, bf);
+                        a.getBoundCoords().addAll(as.getStringList("bound"));
+                        sr.getAnchors().put(aid, a);
+                    }
+                }
+                sr.rebuildBlockIndex();
+            }
             project.setClosed(sec.getBoolean("closed", false));
             project.setGuildOnly(sec.getBoolean("guild-only", false));
             project.getPendingJoinRequests().addAll(sec.getStringList("join-requests"));
@@ -562,8 +705,28 @@ public class ProjectManager {
                     project.setRequirement(normalized, reqSec.getInt(key), icon);
                 }
             }
+            ConfigurationSection mapSec = sec.getConfigurationSection("placeholder-mappings");
+            if (mapSec != null) {
+                for (String materialName : mapSec.getKeys(false)) {
+                    Material material = Material.matchMaterial(materialName);
+                    if (material != null) project.getPlaceholderMappings().put(material, mapSec.getString(materialName, ""));
+                }
+                project.applyPlaceholderMappings();
+            }
 
             ConfigurationSection statsSec = sec.getConfigurationSection("builder-stats");
+            for (String line : sec.getStringList("custom-block-ledger")) {
+                String[] parts = line.split("\t", 5);
+                if (parts.length < 3) continue;
+                try {
+                    UUID uuid = UUID.fromString(parts[2]);
+                    long placedAt = parts.length >= 5 ? Long.parseLong(parts[4]) : 0L;
+                    String name = parts.length >= 4 ? parts[3] : "";
+                    project.getCustomBlockLedger().put(parts[0],
+                            new CustomBlockPlacement(parts[1], uuid, name, placedAt));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
             if (statsSec != null) {
                 Map<String, BuilderStat> loadedStats = new LinkedHashMap<>();
                 for (String key : statsSec.getKeys(false)) {
@@ -594,12 +757,92 @@ public class ProjectManager {
             if (p.getLinkedSettlement() != null) sec.set("settlement", p.getLinkedSettlement());
             sec.set("state", p.getState().name());
             sec.set("count-placed-blocks", p.isCountPlacedBlocks());
+            if (p.getCustomBlocksPlaced() > 0) sec.set("custom-blocks-placed", p.getCustomBlocksPlaced());
+            if (p.getCustomBlockValue() > 0.0) sec.set("custom-block-value", p.getCustomBlockValue());
+            if (!p.getCustomBlockLedger().isEmpty()) {
+                List<String> ledgerLines = new ArrayList<>();
+                for (Map.Entry<String, CustomBlockPlacement> e : p.getCustomBlockLedger().entrySet()) {
+                    CustomBlockPlacement placement = e.getValue();
+                    if (placement == null || placement.playerUuid() == null) continue;
+                    ledgerLines.add(e.getKey() + "\t" + placement.itemKey() + "\t"
+                            + placement.playerUuid() + "\t"
+                            + (placement.playerName() != null ? placement.playerName() : "") + "\t"
+                            + placement.placedAt());
+                }
+                sec.set("custom-block-ledger", ledgerLines);
+            }
             sec.set("reward-pool", p.getRewardPool());
             if (p.getConstructorNpcId() >= 0) sec.set("constructor-npc-id", p.getConstructorNpcId());
             if (p.getConstructorSchematic() != null) sec.set("constructor-schematic", p.getConstructorSchematic());
             if (p.getCompletedAt() != null) sec.set("completed-at", p.getCompletedAt());
             if (p.getHologramLocation() != null) sec.set("hologram-location", p.getHologramLocation());
             if (p.getBoardLocation() != null) sec.set("board-location", p.getBoardLocation());
+            if (p.getEscrowSafeCoordKey() != null) {
+                sec.set("escrow-safe", p.getEscrowSafeCoordKey());
+                sec.set("escrow-safe-diamonds", p.getPhysicalEscrowDiamonds());
+            }
+            if (p.getMinSupplierLevel() > 0) sec.set("min-supplier-lvl", p.getMinSupplierLevel());
+            if (p.getMinMasonLevel() > 0) sec.set("min-mason-lvl", p.getMinMasonLevel());
+            if (p.getMinDecoratorLevel() > 0) sec.set("min-decorator-lvl", p.getMinDecoratorLevel());
+            sec.set("smart-build.anti-misplace", p.getAntiMisplaceMode().name());
+            sec.set("smart-build.layer-queue-enabled", p.isLayerQueueEnabled());
+            sec.set("smart-build.layer-queue-threshold", p.getLayerQueueThreshold());
+            sec.set("smart-build.golden-block-enabled", p.isGoldenBlockEnabled());
+            if (p.getActiveLayerY() != Integer.MIN_VALUE) sec.set("smart-build.active-layer-y", p.getActiveLayerY());
+            sec.set("smart-build.blueprint-table", p.getBlueprintTableCoordKey());
+            sec.set("stones.first-placer", p.getFirstBlockPlacer());
+            sec.set("stones.first-at", p.getFirstBlockAt());
+            sec.set("stones.last-placer", p.getLastBlockPlacer());
+            sec.set("stones.last-at", p.getLastBlockAt());
+            sec.set("timelapse-snapshots", new ArrayList<>(p.getTimelapseSnapshots()));
+            if (!p.getTrustLevels().isEmpty()) {
+                ConfigurationSection trSec = sec.createSection("trust-levels");
+                for (var te : p.getTrustLevels().entrySet()) trSec.set(te.getKey(), te.getValue().name());
+            }
+            if (!p.getJournal().isEmpty()) {
+                List<String> jOut = new ArrayList<>();
+                for (ProjectJournalEntry je : p.getJournal()) jOut.add(je.time() + "|" + je.category() + "|" + je.message());
+                sec.set("journal", jOut);
+            }
+            StorageRegistry sr = p.getStorageRegistry();
+            if (!sr.getCategories().isEmpty() || !sr.getAnchors().isEmpty() || !sr.getConflictBlocks().isEmpty()
+                    || !"INHERIT".equals(sr.getTrashFilterMode()) || sr.getMaxRowLength() != 64) {
+                ConfigurationSection srSec = sec.createSection("storage-registry");
+                srSec.set("trash-filter-mode", sr.getTrashFilterMode());
+                srSec.set("max-row-length", sr.getMaxRowLength());
+                srSec.set("only-required-in-schematic", sr.isOnlyRequiredInSchematic());
+                srSec.set("protect-containers", sr.isProtectContainersFromBuilders());
+                if (!sr.getConflictBlocks().isEmpty()) srSec.set("conflict-blocks", new ArrayList<>(sr.getConflictBlocks()));
+                if (!sr.getCategories().isEmpty()) {
+                    ConfigurationSection catsSec = srSec.createSection("categories");
+                    for (StorageCategory cat : sr.getCategories().values()) {
+                        ConfigurationSection cs = catsSec.createSection(cat.getId());
+                        cs.set("name", cat.getDisplayName());
+                        cs.set("icon", cat.getIcon().name());
+                        cs.set("allow-all-project", cat.isAllowAllProjectMaterials());
+                        cs.set("items", new ArrayList<>(cat.getAllowedItemKeys()));
+                    }
+                }
+                if (!sr.getAnchors().isEmpty()) {
+                    ConfigurationSection ancSec = srSec.createSection("anchors");
+                    for (StorageAnchor a : sr.getAnchors().values()) {
+                        ConfigurationSection as = ancSec.createSection(a.getAnchorId());
+                        as.set("category", a.getCategoryId());
+                        as.set("world", a.getWorldName());
+                        as.set("ax", a.getAnchorX());
+                        as.set("ay", a.getAnchorY());
+                        as.set("az", a.getAnchorZ());
+                        if (a.hasSign()) {
+                            as.set("sign-x", a.getSignX());
+                            as.set("sign-y", a.getSignY());
+                            as.set("sign-z", a.getSignZ());
+                        }
+                        as.set("mode", a.getMode().name());
+                        as.set("facing", a.getFacing().name());
+                        as.set("bound", new ArrayList<>(a.getBoundCoords()));
+                    }
+                }
+            }
             sec.set("closed", p.isClosed());
             sec.set("guild-only", p.isGuildOnly());
             if (!p.getPendingJoinRequests().isEmpty()) sec.set("join-requests", new ArrayList<>(p.getPendingJoinRequests()));
@@ -645,6 +888,14 @@ public class ProjectManager {
             ConfigurationSection reqSec = sec.createSection("requirements");
             for (Map.Entry<String, Integer> e : p.getRequiredItems().entrySet()) {
                 reqSec.set(e.getKey(), e.getValue());
+            }
+            if (!p.getPlaceholderMappings().isEmpty()) {
+                ConfigurationSection mapSec = sec.createSection("placeholder-mappings");
+                for (Map.Entry<Material, String> e : p.getPlaceholderMappings().entrySet()) {
+                    if (e.getKey() != null && e.getValue() != null && !e.getValue().isBlank()) {
+                        mapSec.set(e.getKey().name(), e.getValue());
+                    }
+                }
             }
             if (!p.getCustomIcons().isEmpty()) {
                 ConfigurationSection iconSec = sec.createSection("custom-icons");

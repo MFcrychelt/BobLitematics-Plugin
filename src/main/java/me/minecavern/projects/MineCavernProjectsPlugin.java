@@ -32,6 +32,14 @@ public class MineCavernProjectsPlugin extends JavaPlugin {
     private PacketEventsActionBarHook packetEventsActionBarHook;
     private FancyNpcService fancyNpcService;
     private BulletinBoardService bulletinBoardService;
+    private SmartStorageService smartStorageService;
+    private StorageDebugVisualizer storageDebugVisualizer;
+    private ModernDialogService modernDialogService;
+    private PlayerProfileService playerProfileService;
+    private VanillaEconomyService vanillaEconomyService;
+    private LangService langService;
+    private SmartBuildService smartBuildService;
+    private WebApiService webApiService;
     private LuckPermsHook luckPermsHook;
     private ConstructorHook constructorHook;
     private ParticleCuboidService particleCuboidService;
@@ -70,6 +78,15 @@ public class MineCavernProjectsPlugin extends JavaPlugin {
         this.packetEventsActionBarHook = new PacketEventsActionBarHook(this);
         this.fancyNpcService = new FancyNpcService(this);
         this.bulletinBoardService = new BulletinBoardService(this);
+        this.smartStorageService = new SmartStorageService(this);
+        this.storageDebugVisualizer = new StorageDebugVisualizer(this);
+        this.modernDialogService = new ModernDialogService(this);
+        this.playerProfileService = new PlayerProfileService(this);
+        this.playerProfileService.loadAll();
+        this.vanillaEconomyService = new VanillaEconomyService(this);
+        this.langService = new LangService(this);
+        this.smartBuildService = new SmartBuildService(this);
+        this.webApiService = new WebApiService(this);
         this.luckPermsHook = new LuckPermsHook(this);
         this.constructorHook = new ConstructorHook(this);
         this.particleCuboidService = new ParticleCuboidService(this);
@@ -103,6 +120,7 @@ public class MineCavernProjectsPlugin extends JavaPlugin {
             borderDisplayService.rebuildAllBorders();
         }
         fancyNpcService.syncAllActiveNpcs();
+        bulletinBoardService.respawnAllSavedBoards();
         zonePresenceHudService.start();
         particleCuboidService.start();
         builderQuestService.start();
@@ -114,6 +132,10 @@ public class MineCavernProjectsPlugin extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new ProjectActivityListener(this), this);
         Bukkit.getPluginManager().registerEvents(new QuestProgressListener(this), this);
         Bukkit.getPluginManager().registerEvents(guiManager, this);
+        Bukkit.getPluginManager().registerEvents(bulletinBoardService, this);
+        Bukkit.getPluginManager().registerEvents(smartBuildService, this);
+        smartBuildService.start();
+        webApiService.start();
 
         PluginCommand cmd = getCommand("bob");
         if (cmd != null) {
@@ -144,6 +166,9 @@ public class MineCavernProjectsPlugin extends JavaPlugin {
         if (borderDisplayService != null) borderDisplayService.clearAllBorders();
         if (fancyNpcService != null) fancyNpcService.removeAll();
         if (bulletinBoardService != null) bulletinBoardService.removeAll();
+        if (vanillaEconomyService != null) vanillaEconomyService.removeAllLabels();
+        if (webApiService != null) webApiService.shutdown();
+        if (playerProfileService != null) playerProfileService.saveAll();
         if (zonePresenceHudService != null) zonePresenceHudService.shutdown();
         if (databaseService != null) databaseService.shutdown();
         if (litematicaSyncService != null) {
@@ -176,6 +201,14 @@ public class MineCavernProjectsPlugin extends JavaPlugin {
     public ZonePresenceHudService getZonePresenceHudService() { return zonePresenceHudService; }
     public FancyNpcService getFancyNpcService() { return fancyNpcService; }
     public BulletinBoardService getBulletinBoardService() { return bulletinBoardService; }
+    public SmartStorageService getSmartStorageService() { return smartStorageService; }
+    public StorageDebugVisualizer getStorageDebugVisualizer() { return storageDebugVisualizer; }
+    public ModernDialogService getModernDialogService() { return modernDialogService; }
+    public PlayerProfileService getPlayerProfileService() { return playerProfileService; }
+    public VanillaEconomyService getVanillaEconomyService() { return vanillaEconomyService; }
+    public LangService getLangService() { return langService; }
+    public SmartBuildService getSmartBuildService() { return smartBuildService; }
+    public WebApiService getWebApiService() { return webApiService; }
     public LuckPermsHook getLuckPermsHook() { return luckPermsHook; }
     public ConstructorHook getConstructorHook() { return constructorHook; }
     public ParticleCuboidService getParticleCuboidService() { return particleCuboidService; }
@@ -197,8 +230,8 @@ public class MineCavernProjectsPlugin extends JavaPlugin {
     }
 
     public String getChatPrefix() {
-        return org.bukkit.ChatColor.translateAlternateColorCodes('&',
-                getConfig().getString("branding.chat-prefix", "&6[Bob Litematics] &r"));
+        return me.minecavern.projects.util.BobTheme.colorize(
+                getConfig().getString("branding.chat-prefix", "&#E09145▎ &#E8C496Bob&#6FD6A5Litematics &#6E6A66» &r"));
     }
 
     public String getCurrencyName() {
@@ -207,7 +240,7 @@ public class MineCavernProjectsPlugin extends JavaPlugin {
 
     public String fmtGuiText(String key, String fallback, String projectName) {
         String raw = getConfig().getString("gui-texts." + key, fallback);
-        String translated = org.bukkit.ChatColor.translateAlternateColorCodes('&', raw
+        String translated = me.minecavern.projects.util.BobTheme.colorize(raw
                 .replace("{server}", getServerBrand())
                 .replace("{project}", projectName != null ? org.bukkit.ChatColor.stripColor(projectName) : "")
                 .replace("{currency}", getCurrencyName()));

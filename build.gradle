@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'me.minecavern'
-version = '18.3.2'
+version = '19.0.4'
 
 repositories {
     mavenCentral()
@@ -27,6 +27,13 @@ dependencies {
     compileOnly 'com.github.MilkBowl:VaultAPI:1.7.1'
     // Драйверы MySQL/MariaDB и HikariCP (Paper 1.21+ может подгружать через libraries в plugin.yml)
     compileOnly 'com.zaxxer:HikariCP:5.1.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
 
 java {

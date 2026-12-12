@@ -84,6 +84,7 @@ public class ZonePresenceHudService {
         for (Player player : Bukkit.getOnlinePlayers()) {
             UUID id = player.getUniqueId();
             if (disabledHud.contains(id)) continue;
+            if (plugin.getStorageDebugVisualizer() != null && plugin.getStorageDebugVisualizer().isDebugging(id)) continue;
 
             List<BuildProject> zones = plugin.getProjectManager().findProjectsContaining(player.getLocation());
             if (zones.isEmpty()) {
@@ -125,9 +126,9 @@ public class ZonePresenceHudService {
     }
 
     private void sendSafeActionBar(Player player, BuildProject p) {
-        String msg = ChatColor.GOLD + "✦ " + p.getDisplayName()
-                + ChatColor.GRAY + " • " + ChatColor.YELLOW + String.format(Locale.US, "%.1f%%", p.getOverallPercent())
-                + ChatColor.GRAY + " (" + ChatColor.AQUA + p.getOwnerName() + ChatColor.GRAY + ")";
+        String msg = me.minecavern.projects.util.BobTheme.COPPER + "◈ " + p.getDisplayName()
+                + me.minecavern.projects.util.BobTheme.SLATE + " • " + me.minecavern.projects.util.BobTheme.SAND + String.format(Locale.US, "%.1f%%", p.getOverallPercent())
+                + me.minecavern.projects.util.BobTheme.SLATE + " (" + me.minecavern.projects.util.BobTheme.SAGE + p.getOwnerName() + me.minecavern.projects.util.BobTheme.SLATE + ")";
         sendingOwnActionBar.add(player.getUniqueId());
         try {
             player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(msg));
@@ -144,10 +145,10 @@ public class ZonePresenceHudService {
             resolved = BarColor.GREEN;
         }
         final BarColor color = resolved;
-        String title = ChatColor.GOLD + "🏗 " + p.getDisplayName()
-                + ChatColor.GRAY + " | " + ChatColor.YELLOW + String.format(Locale.US, "%.1f%%", p.getOverallPercent())
-                + ChatColor.GRAY + " | " + ChatColor.AQUA + "Участников: " + ChatColor.WHITE + p.getAcceptedMemberCount()
-                + ChatColor.GRAY + " (Построено: " + ChatColor.GREEN + String.format(Locale.US, "%.1f%%", p.getBuiltPercent()) + ChatColor.GRAY + ")";
+        String title = me.minecavern.projects.util.BobTheme.COPPER + "" + p.getDisplayName()
+                + me.minecavern.projects.util.BobTheme.SLATE + " | " + me.minecavern.projects.util.BobTheme.SAND + String.format(Locale.US, "%.1f%%", p.getOverallPercent())
+                + me.minecavern.projects.util.BobTheme.SLATE + " | " + me.minecavern.projects.util.BobTheme.SAGE + "Участников: " + me.minecavern.projects.util.BobTheme.IVORY + p.getAcceptedMemberCount()
+                + me.minecavern.projects.util.BobTheme.SLATE + " (Построено: " + me.minecavern.projects.util.BobTheme.EMERALD + String.format(Locale.US, "%.1f%%", p.getBuiltPercent()) + me.minecavern.projects.util.BobTheme.SLATE + ")";
 
         BossBar bar = playerZoneBars.computeIfAbsent(player.getUniqueId(), k -> {
             BossBar b = Bukkit.createBossBar(title, color, BarStyle.SOLID);

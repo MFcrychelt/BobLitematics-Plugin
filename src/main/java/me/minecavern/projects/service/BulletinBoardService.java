@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
@@ -37,6 +38,7 @@ public class BulletinBoardService implements Listener {
     private final MineCavernProjectsPlugin plugin;
     private final NamespacedKey boardProjectKey;
     private final Map<String, BoardEntities> spawnedBoards = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> boardClickCooldowns = new ConcurrentHashMap<>();
 
     public BulletinBoardService(MineCavernProjectsPlugin plugin) {
         this.plugin = plugin;
@@ -104,9 +106,9 @@ public class BulletinBoardService implements Listener {
         // 3. Стильная подпись над доской (в единой палитре с голограммами)
         Location labelLoc = loc.clone().add(0.0, 1.85, 0.0);
         String cleanName = org.bukkit.ChatColor.stripColor(project.getDisplayName());
-        String text = ChatColor.of("#5CE1E6") + "" + ChatColor.BOLD + "📋 Доска записок\n"
-                + ChatColor.of("#F8FAFC") + cleanName + "\n"
-                + ChatColor.of("#94A3B8") + "ПКМ — открыть и оставить записку";
+        String text = ChatColor.of("#E09145") + "" + ChatColor.BOLD + "Доска записок\n"
+                + ChatColor.of("#F4EFEA") + cleanName + "\n"
+                + ChatColor.of("#A8A29E") + "ПКМ — открыть и оставить записку";
         TextDisplay label = world.spawn(labelLoc, TextDisplay.class, td -> {
             td.setBillboard(Display.Billboard.CENTER);
             td.setAlignment(TextDisplay.TextAlignment.CENTER);
@@ -192,19 +194,36 @@ public class BulletinBoardService implements Listener {
 
     @EventHandler
     public void onBoardClick(PlayerInteractEntityEvent event) {
+        handleBoardClick(event);
+    }
+
+    // Interaction entities fire the "at" variant on some client/server combinations.
+    @EventHandler
+    public void onBoardClickAt(PlayerInteractAtEntityEvent event) {
+        handleBoardClick(event);
+    }
+
+    private void handleBoardClick(PlayerInteractEntityEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;
         Entity clicked = event.getRightClicked();
         if (!(clicked instanceof Interaction inter)) return;
         String projectId = inter.getPersistentDataContainer().get(boardProjectKey, PersistentDataType.STRING);
         if (projectId == null || projectId.isBlank()) return;
 
-        event.setCancelled(true);
         Player player = event.getPlayer();
+        long now = System.currentTimeMillis();
+        Long last = boardClickCooldowns.put(player.getUniqueId(), now);
+        if (last != null && now - last < 400L) {
+            event.setCancelled(true);
+            return;
+        }
+
+        event.setCancelled(true);
         player.playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 0.8f, 1.1f);
 
         if (isAvailable()) {
             if (!openBulletinBoardGui(player)) {
-                player.performCommand("bb");
+                player.performCommand("bb openboard");
             }
         } else {
             BuildProject p = plugin.getProjectManager().getProject(projectId);
@@ -214,15 +233,29 @@ public class BulletinBoardService implements Listener {
         }
     }
 
+    private Class<?> bulletinClass(String name) throws ClassNotFoundException {
+        var bb = Bukkit.getPluginManager().getPlugin("BulletinBoard");
+        if (bb != null) {
+            try {
+                return Class.forName(name, true, bb.getClass().getClassLoader());
+            } catch (ClassNotFoundException ignored) {
+                // Fall back to this plugin's class loader below.
+            }
+        }
+        return Class.forName(name);
+    }
+
     private boolean openBulletinBoardGui(Player player) {
+        // Prefer the command: it is classloader-safe even when BulletinBoard is a separate plugin.
+        if (player.performCommand("bb openboard")) return true;
         try {
-            Class<?> cls = Class.forName("net.ririfa.bulletinboard.BulletinBoard");
+            Class<?> cls = bulletinClass("net.ririfa.bulletinboard.BulletinBoard");
             Method m = cls.getMethod("openBoardForPlayer", Player.class);
             m.invoke(null, player);
             return true;
         } catch (Exception ignored) {}
         try {
-            Class<?> gmCls = Class.forName("net.ririfa.bulletinboard.gui.GUIManager");
+            Class<?> gmCls = bulletinClass("net.ririfa.bulletinboard.gui.GUIManager");
             Object inst = gmCls.getField("INSTANCE").get(null);
             Method m = gmCls.getMethod("openMain", Player.class);
             m.invoke(inst, player);

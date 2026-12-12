@@ -29,7 +29,7 @@ public class SeasonLeagueEntry {
     public String getTierName() {
         int s = getTotalScore();
         if (s >= 5000) return "§dЛегенда";
-        if (s >= 2000) return "§bПлатина";
+        if (s >= 2000) return "§aПлатина";
         if (s >= 800) return "§6Золото";
         if (s >= 250) return "§7Серебро";
         return "§cБронза";

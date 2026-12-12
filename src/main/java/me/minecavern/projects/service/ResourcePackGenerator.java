@@ -80,19 +80,21 @@ public class ResourcePackGenerator {
     }
 
     private void writeVerticalGradientPng(Path out, Color base) throws IOException {
+        // Square texture: model UVs are 0..16, so a 16x64 texture only sampled its top
+        // rows on some clients and the wall looked a few pixels tall.
         int width = 16;
-        int height = 64;
+        int height = 16;
         BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
 
         for (int y = 0; y < height; y++) {
-            // y = 0 (верх) -> alpha = 0; y = height - 1 (земля) -> плотная яркая кромка (alpha ~ 225)
+            // Keep the whole wall readable; only the top is softer.
             double t = (double) y / (height - 1);
-            double eased = Math.pow(t, 2.1); // плавное затухание вверх
-            int alpha = (int) Math.round(eased * 215.0);
-            // Яркая чёткая линия у самой земли (нижние 3 пикселя)
+            double eased = Math.pow(t, 1.35);
+            int alpha = (int) Math.round(70 + eased * 165.0);
             int r = base.getRed();
             int g = base.getGreen();
             int b = base.getBlue();
+            // Bright edge at the ground.
             if (y >= height - 3) {
                 alpha = 245;
                 r = Math.min(255, r + 40);

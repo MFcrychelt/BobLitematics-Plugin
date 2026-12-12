@@ -66,7 +66,8 @@ public class CoreProtectHook {
         int radius = (int) Math.ceil(Math.sqrt((double) dx * dx + dy * dy + dz * dz));
         Location center = new Location(world, box.getCenterX(), box.getCenterY(), box.getCenterZ());
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.getScheduler().runAsync(() -> {
+            try {
             List<String[]> rows = api.performLookup(
                     lookbackSeconds,
                     null,
@@ -106,13 +107,16 @@ public class CoreProtectHook {
                 }
             }
 
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            plugin.getScheduler().runGlobal(() -> {
                 project.replaceBuilderStats(aggregated);
                 plugin.getProjectManager().saveAll();
                 if (onCompleteSync != null) {
                     onCompleteSync.accept(aggregated.size());
                 }
             });
+            } catch (Exception ex) {
+                plugin.getLogger().warning("[CoreProtect] Ошибка подсчёта статистики: " + ex.getMessage());
+            }
         });
     }
 }

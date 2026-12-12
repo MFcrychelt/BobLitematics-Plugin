@@ -30,7 +30,7 @@ import java.util.UUID;
  *  %bob_chat_prefix%              — готовый префикс: роль + текущий проект (настраивается в config.yml)
  *  %bob_chat_prefix_compact%      — компактный префикс: значок роли + текущий проект
  *  %bob_role_prefix%              — префикс роли в текущем/главном проекте (напр. [Гл.Строитель])
- *  %bob_role_short%               — короткий значок роли (★ / ✦ / ⚒ / 📦 / ⛏)
+ *  %bob_role_short%               — короткий значок роли (★ / ◈ / / / )
  *  %bob_project_prefix%           — тег текущего проекта (напр. [Спавн])
  *  %bob_league_prefix%            — значок тира сезонной лиги (пусто при 0 очков)
  *
@@ -493,6 +493,16 @@ public class ProjectsPlaceholderExpansion extends PlaceholderExpansion {
                 yield String.valueOf((long) Math.round(sum));
             }
             case "quest_points" -> String.valueOf(plugin.getBuilderQuestService().getTotalQuestPointsForPlayer(name));
+            case "impact_diamonds" -> {
+                var prof = plugin.getPlayerProfileService().getOrCreate(uuid, name);
+                yield String.format(Locale.US, "%.1f", prof.getTotalDiamondImpact());
+            }
+            case "supplier_level" -> String.valueOf(plugin.getPlayerProfileService().getOrCreate(uuid, name).getSupplierLevel());
+            case "mason_level" -> String.valueOf(plugin.getPlayerProfileService().getOrCreate(uuid, name).getMasonLevel());
+            case "decorator_level" -> String.valueOf(plugin.getPlayerProfileService().getOrCreate(uuid, name).getDecoratorLevel());
+            case "streak" -> String.valueOf(plugin.getSmartBuildService() != null ? plugin.getSmartBuildService().getStreak(uuid) : 0);
+            case "radar" -> (plugin.getSmartBuildService() != null && plugin.getSmartBuildService().isRadarEnabled(uuid)) ? "ON" : "OFF";
+            case "respect_received" -> String.valueOf(plugin.getSmartBuildService() != null ? plugin.getSmartBuildService().getRespectReceived(uuid) : 0);
             case "guild" -> {
                 var g = plugin.getTownGuildHook().getPlayerGuild(uuid, name);
                 yield g != null ? g.name() : noProjectText();
@@ -625,10 +635,10 @@ public class ProjectsPlaceholderExpansion extends PlaceholderExpansion {
         String key = role != null ? role.name() : "NONE";
         String def = switch (key) {
             case "OWNER" -> "&6★";
-            case "ASSISTANT" -> "&d✦";
-            case "FOREMAN" -> "&b⚒";
-            case "SUPPLIER" -> "&e📦";
-            case "BUILDER" -> "&a⛏";
+            case "ASSISTANT" -> "&d◈";
+            case "FOREMAN" -> "&b";
+            case "SUPPLIER" -> "&e";
+            case "BUILDER" -> "&a";
             default -> "";
         };
         return color(plugin.getConfig().getString("placeholders.role-short." + key, def));

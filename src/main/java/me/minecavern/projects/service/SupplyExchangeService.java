@@ -24,7 +24,7 @@ public class SupplyExchangeService {
 
     public SupplyOrder createOrder(BuildProject project, Player creator, String itemKey, int amount, double reward) {
         if (reward > 0 && project.getAvailableEscrowForSupply() < reward) {
-            creator.sendMessage(ChatColor.RED + "В свободном фонде проекта недостаточно средств! Доступно: "
+            creator.sendMessage(me.minecavern.projects.util.BobTheme.CORAL + "В свободном фонде проекта недостаточно средств! Доступно: "
                     + (int) project.getAvailableEscrowForSupply() + " (пополните через /bob fund " + project.getId() + " <сумма>).");
             return null;
         }
@@ -34,11 +34,11 @@ public class SupplyExchangeService {
         plugin.getProjectManager().saveAll();
 
         String matName = plugin.getCustomItemService().prettyName(itemKey);
-        Bukkit.broadcastMessage(ChatColor.GOLD + "📦 [Биржа поставок] " + ChatColor.WHITE + creator.getName()
-                + ChatColor.YELLOW + " заказал " + ChatColor.AQUA + matName + " x" + amount
-                + ChatColor.GRAY + " для «" + project.getDisplayName() + "»"
-                + (reward > 0 ? ChatColor.GREEN + " (Награда: " + (int) reward + " опалов)" : "")
-                + ChatColor.GRAY + " • /bob supply take " + project.getId() + " " + orderId);
+        Bukkit.broadcastMessage(me.minecavern.projects.util.BobTheme.COPPER + "[Биржа поставок] " + me.minecavern.projects.util.BobTheme.IVORY + creator.getName()
+                + me.minecavern.projects.util.BobTheme.SAND + " заказал " + me.minecavern.projects.util.BobTheme.SAGE + matName + " x" + amount
+                + me.minecavern.projects.util.BobTheme.SLATE + " для «" + project.getDisplayName() + "»"
+                + (reward > 0 ? me.minecavern.projects.util.BobTheme.EMERALD + " (Награда: " + (int) reward + " опалов)" : "")
+                + me.minecavern.projects.util.BobTheme.SLATE + " • /bob supply take " + project.getId() + " " + orderId);
         return order;
     }
 
@@ -46,12 +46,12 @@ public class SupplyExchangeService {
         SupplyOrder order = project.getSupplyOrders().get(orderId.toUpperCase(Locale.ROOT));
         if (order == null || order.isCompleted()) return false;
         if (order.getClaimedBy() != null && !order.getClaimedBy().equalsIgnoreCase(player.getName())) {
-            player.sendMessage(ChatColor.RED + "Эту заявку уже взял " + order.getClaimedBy() + ".");
+            player.sendMessage(me.minecavern.projects.util.BobTheme.CORAL + "Эту заявку уже взял " + order.getClaimedBy() + ".");
             return false;
         }
         order.setClaimedBy(player.getName());
         plugin.getProjectManager().saveAll();
-        player.sendMessage(ChatColor.GREEN + "[Биржа] Вы взяли заявку " + order.getOrderId() + ": "
+        player.sendMessage(me.minecavern.projects.util.BobTheme.EMERALD + "[Биржа] Вы взяли заявку " + order.getOrderId() + ": "
                 + plugin.getCustomItemService().prettyName(order.getItemKey()) + " x" + order.getRemaining()
                 + ". Положите ресурсы в сундук склада зоны!");
         return true;
@@ -83,7 +83,7 @@ public class SupplyExchangeService {
             if (done) {
                 payOutOrder(project, order, player);
             } else {
-                player.sendMessage(ChatColor.AQUA + "[Биржа " + order.getOrderId() + "] Засчитано +" + apply
+                player.sendMessage(me.minecavern.projects.util.BobTheme.SAGE + "[Биржа " + order.getOrderId() + "] Засчитано +" + apply
                         + " (осталось " + order.getRemaining() + ").");
             }
             plugin.getProjectManager().saveAll();
@@ -102,9 +102,9 @@ public class SupplyExchangeService {
         }
         plugin.getSeasonLeagueService().recordSupplyClosed(player.getName());
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.3f);
-        Bukkit.broadcastMessage(ChatColor.GREEN + "✔ [Биржа поставок] " + ChatColor.WHITE + player.getName()
-                + ChatColor.GRAY + " закрыл поставку " + ChatColor.AQUA + plugin.getCustomItemService().prettyName(order.getItemKey())
-                + " x" + order.getRequiredAmount() + ChatColor.GRAY + " для «" + project.getDisplayName() + "»"
-                + (reward > 0 ? ChatColor.GOLD + " и получил " + (int) reward + " опалов из фонда!" : "!"));
+        Bukkit.broadcastMessage(me.minecavern.projects.util.BobTheme.EMERALD + "✔ [Биржа поставок] " + me.minecavern.projects.util.BobTheme.IVORY + player.getName()
+                + me.minecavern.projects.util.BobTheme.SLATE + " закрыл поставку " + me.minecavern.projects.util.BobTheme.SAGE + plugin.getCustomItemService().prettyName(order.getItemKey())
+                + " x" + order.getRequiredAmount() + me.minecavern.projects.util.BobTheme.SLATE + " для «" + project.getDisplayName() + "»"
+                + (reward > 0 ? me.minecavern.projects.util.BobTheme.COPPER + " и получил " + (int) reward + " опалов из фонда!" : "!"));
     }
 }

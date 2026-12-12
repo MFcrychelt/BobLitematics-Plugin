@@ -37,7 +37,7 @@ public class DiscordWebhookService {
                 + "Координаты: `" + project.getBuildRegion().getCenterX() + ", "
                 + project.getBuildRegion().getCenterY() + ", " + project.getBuildRegion().getCenterZ() + "`\n"
                 + "Типов блоков к сбору: **" + blockTypes + "**";
-        sendEmbed("📐 Новая схема стройки: " + clean(project.getDisplayName()), desc, 10181046);
+        sendEmbed("Новая схема стройки: " + clean(project.getDisplayName()), desc, 10181046);
     }
 
     public void notifyMilestone(BuildProject project, int milestone) {
@@ -45,7 +45,7 @@ public class DiscordWebhookService {
         String desc = "Прогресс стройки достиг **" + milestone + "%**!\n"
                 + "Построено в зоне: **" + String.format(Locale.US, "%.1f%%", project.getBuiltPercent()) + "**\n"
                 + "Сундуков на складе: **" + project.getContainerCount() + "**";
-        sendEmbed("🏗 Веха стройки: " + clean(project.getDisplayName()), desc, 15844367);
+        sendEmbed("Веха стройки: " + clean(project.getDisplayName()), desc, 15844367);
     }
 
     public void notifyCompleted(BuildProject project, double rewardPool) {
@@ -64,7 +64,7 @@ public class DiscordWebhookService {
                         .append(bs.getNetPlaced()).append(" блоков\n");
             }
         }
-        sendEmbed("🎉 Проект завершён: " + clean(project.getDisplayName()), sb.toString(), 3066993);
+        sendEmbed("Проект завершён: " + clean(project.getDisplayName()), sb.toString(), 3066993);
     }
 
     private void sendEmbed(String title, String description, int color) {
@@ -78,7 +78,7 @@ public class DiscordWebhookService {
                 + "\"color\":" + color
                 + "}]}";
 
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.getScheduler().runAsync(() -> {
             try {
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create(url))

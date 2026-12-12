@@ -79,16 +79,16 @@ public class ProjectHologramService {
         List<BuilderStat> top = project.getTopBuilders(1);
         String topStr = top.isEmpty() ? project.getOwnerName() : top.get(0).getPlayerName();
 
-        ChatColor cLavender = hex("#C084FC");
-        ChatColor cPearl = hex("#F8FAFC");
-        ChatColor cDivider = hex("#64748B");
-        ChatColor cSky = hex("#38BDF8");
-        ChatColor cMint = hex("#34D399");
-        ChatColor cAmber = hex("#FBBF24");
-        ChatColor cMuted = hex("#94A3B8");
+        ChatColor cLavender = hex("#D988B9");
+        ChatColor cPearl = hex("#F4EFEA");
+        ChatColor cDivider = hex("#6E6A66");
+        ChatColor cSky = hex("#6FD6A5");
+        ChatColor cMint = hex("#5CCB8F");
+        ChatColor cAmber = hex("#E8C496");
+        ChatColor cMuted = hex("#A8A29E");
 
         String cleanName = org.bukkit.ChatColor.stripColor(project.getDisplayName());
-        String plaque = cLavender + "✦ " + ChatColor.BOLD + "ОБЪЕКТ ПОСТРОЕН" + ChatColor.RESET + cLavender + " ✦\n"
+        String plaque = cLavender + "◈ " + ChatColor.BOLD + "ОБЪЕКТ ПОСТРОЕН" + ChatColor.RESET + cLavender + " ◈\n"
                 + cPearl + "" + ChatColor.BOLD + cleanName + "\n"
                 + cDivider + "─────────────────\n"
                 + cSky + "Главный строитель: " + cPearl + project.getOwnerName() + "\n"
@@ -128,16 +128,16 @@ public class ProjectHologramService {
     }
 
     private String buildText(BuildProject p) {
-        ChatColor cTitle = cfgHex("holograms.title-color", "#5CE1E6");
-        ChatColor cAccent = cfgHex("holograms.accent-color", "#38BDF8");
-        ChatColor cBarFill = cfgHex("holograms.bar-filled-color", "#34D399");
-        ChatColor cBarEmpty = cfgHex("holograms.bar-empty-color", "#334155");
-        ChatColor cText = cfgHex("holograms.text-color", "#F1F5F9");
-        ChatColor cMuted = cfgHex("holograms.muted-color", "#94A3B8");
-        ChatColor cLeader = cfgHex("holograms.leader-color", "#FBBF24");
-        ChatColor cTop = cfgHex("holograms.top-color", "#FB7185");
-        ChatColor cGuild = hex("#A78BFA");
-        ChatColor cDiv = hex("#475569");
+        ChatColor cTitle = cfgHex("holograms.title-color", "#E09145");
+        ChatColor cAccent = cfgHex("holograms.accent-color", "#6FD6A5");
+        ChatColor cBarFill = cfgHex("holograms.bar-filled-color", "#5CCB8F");
+        ChatColor cBarEmpty = cfgHex("holograms.bar-empty-color", "#44403C");
+        ChatColor cText = cfgHex("holograms.text-color", "#F4EFEA");
+        ChatColor cMuted = cfgHex("holograms.muted-color", "#A8A29E");
+        ChatColor cLeader = cfgHex("holograms.leader-color", "#E8C496");
+        ChatColor cTop = cfgHex("holograms.top-color", "#E06C75");
+        ChatColor cGuild = hex("#D988B9");
+        ChatColor cDiv = hex("#6E6A66");
 
         String cleanName = org.bukkit.ChatColor.stripColor(p.getDisplayName());
         String owner = (p.getOwnerName() != null && !p.getOwnerName().isBlank()) ? p.getOwnerName() : "Server";

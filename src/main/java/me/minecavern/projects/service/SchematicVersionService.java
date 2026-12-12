@@ -70,11 +70,12 @@ public class SchematicVersionService {
             plugin.getProjectManager().saveAll();
             plugin.getProjectManager().scanProject(project);
             plugin.getLitematicaSyncService().broadcastProject(project);
-            approver.sendMessage(ChatColor.GREEN + "Версия v" + pending.getVersion() + " (SHA: " + pending.getShortHash()
+            if (plugin.getSmartBuildService() != null) plugin.getSmartBuildService().loadGridAsync(project);
+            approver.sendMessage(me.minecavern.projects.util.BobTheme.EMERALD + "Версия v" + pending.getVersion() + " (SHA: " + pending.getShortHash()
                     + ") утверждена и разослана игрокам!");
             return true;
         } catch (Exception e) {
-            approver.sendMessage(ChatColor.RED + "Ошибка утверждения версии: " + e.getMessage());
+            approver.sendMessage(me.minecavern.projects.util.BobTheme.CORAL + "Ошибка утверждения версии: " + e.getMessage());
             return false;
         }
     }
@@ -86,7 +87,7 @@ public class SchematicVersionService {
         Path histFile = historyRoot.resolve(project.getId()).resolve(target.getHistoryFileName());
         if (!Files.isRegularFile(histFile)) return false;
         plugin.getLitematicaSyncService().sendPreviewVersionToPlayer(reviewer, project, histFile, version);
-        reviewer.sendMessage(ChatColor.LIGHT_PURPLE + "[Предпросмотр] Версия v" + version + " от " + target.getUploadedBy()
+        reviewer.sendMessage(me.minecavern.projects.util.BobTheme.ROSE + "[Предпросмотр] Версия v" + version + " от " + target.getUploadedBy()
                 + " отправлена вам в Litematica (РАЗБЛОКИРОВАНА — можно двигать и крутить для оценки!).");
         return true;
     }
@@ -115,11 +116,12 @@ public class SchematicVersionService {
             plugin.getProjectManager().saveAll();
             plugin.getProjectManager().scanProject(project);
             plugin.getLitematicaSyncService().broadcastProject(project);
-            actor.sendMessage(ChatColor.GREEN + "Проект '" + project.getId() + "' откачен на версию схемы v" + version
+            if (plugin.getSmartBuildService() != null) plugin.getSmartBuildService().loadGridAsync(project);
+            actor.sendMessage(me.minecavern.projects.util.BobTheme.EMERALD + "Проект '" + project.getId() + "' откачен на версию схемы v" + version
                     + " (SHA: " + target.getShortHash() + ")!");
             return true;
         } catch (Exception e) {
-            actor.sendMessage(ChatColor.RED + "Ошибка отката схемы: " + e.getMessage());
+            actor.sendMessage(me.minecavern.projects.util.BobTheme.CORAL + "Ошибка отката схемы: " + e.getMessage());
             return false;
         }
     }

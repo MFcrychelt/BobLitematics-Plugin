@@ -81,9 +81,9 @@ public class PrizePoolService {
             queueItemsForPlayer(winner, items);
             Player online = Bukkit.getPlayerExact(winner);
             if (online != null && online.isOnline()) {
-                online.sendMessage(plugin.getChatPrefix() + ChatColor.GOLD + "🎁 Вы заняли #" + place
-                        + " в категории " + category.getTitle() + ChatColor.GOLD + " проекта «"
-                        + project.getDisplayName() + "»! Заберите призы: " + ChatColor.WHITE + "/bob claim");
+                online.sendMessage(plugin.getChatPrefix() + me.minecavern.projects.util.BobTheme.COPPER + "Вы заняли #" + place
+                        + " в категории " + category.getTitle() + me.minecavern.projects.util.BobTheme.COPPER + " проекта «"
+                        + project.getDisplayName() + "»! Заберите призы: " + me.minecavern.projects.util.BobTheme.IVORY + "/bob claim");
             }
         }
     }
