@@ -1,49 +1,49 @@
-# BobLitematics — серверный плагин
+# BobLitematics — Server Plugin
 
-Серверная часть **Bob Litematics** для совместного строительства: проекты и зоны, синхронизация `.litematic`-схем и слоёв, склад и поставки, бригады и роли, эскроу-фонд, квесты, призовые пулы, сезонная лига, интеграции с гильдиями, CoreProtect и веб-картами.
+The server-side component of **Bob Litematics** for collaborative construction: projects and zones, `.litematic` schematic and layer sync, storage and supply orders, crews and roles, escrow funds, quests, prize pools, seasonal league, guild integrations, CoreProtect, and web maps.
 
-## Скачать
+## Download
 
-- **Последний релиз:** [GitHub Releases](https://github.com/MFcrychelt/BobLitematics-Plugin/releases/latest)
-- **Артефакт:** `BobLitematics-19.0.4.jar`
-- **Прямая копия в репозитории:** [`dist/BobLitematics-19.0.4.jar`](dist/BobLitematics-19.0.4.jar)
+- **Latest release:** [GitHub Releases](https://github.com/MFcrychelt/BobLitematics-Plugin/releases/latest)
+- **Artifact:** `BobLitematics-19.0.4.jar`
+- **Repository copy:** [`dist/BobLitematics-19.0.4.jar`](dist/BobLitematics-19.0.4.jar)
 
-## Требования
+## Requirements
 
 - Paper / Leaf / Purpur / Folia `1.21.11+` / `26.3`
 - Java 25
-- Обязательных зависимостей нет; интеграции подключаются через `softdepend`.
-- Для досок записок возле проектов нужен отдельный плагин **BulletinBoard** (в этот репозиторий не входит).
+- No hard dependencies; integrations are loaded through `softdepend`.
+- Bulletin boards near projects require the separate **BulletinBoard** plugin (not included in this repository).
 
-## Установка
+## Installation
 
-1. Положите `BobLitematics-19.0.4.jar` в `plugins/`.
-2. Перезапустите сервер.
-3. Настройте `plugins/BobLitematics/config.yml`, `quests.yml` и `projects.yml`.
-4. Выдайте права LuckPerms: `boblitematics.use`, `boblitematics.propose`, `boblitematics.create`, `boblitematics.upload`, `boblitematics.admin`.
-5. Выполните `/bob reload`.
+1. Place `BobLitematics-19.0.4.jar` in `plugins/`.
+2. Restart the server.
+3. Configure `plugins/BobLitematics/config.yml`, `quests.yml`, and `projects.yml`.
+4. Grant LuckPerms permissions: `boblitematics.use`, `boblitematics.propose`, `boblitematics.create`, `boblitematics.upload`, `boblitematics.admin`.
+5. Run `/bob reload`.
 
-## Сборка
+## Build
 
-Нужен JDK 25 и Gradle 9.x:
+JDK 25 and Gradle 9.x are required:
 
 ```bash
 gradle build
 ```
 
-Готовый jar: `build/libs/BobLitematics-19.0.4.jar`.
+Output: `build/libs/BobLitematics-19.0.4.jar`.
 
-## Документация
+## Documentation
 
-- [Полная документация](DOCUMENTATION.md)
-- [PlaceholderAPI-плейсхолдеры](PLACEHOLDERS.md)
+- [Full documentation](DOCUMENTATION.md)
+- [PlaceholderAPI placeholders](PLACEHOLDERS.md)
 
-## Клиентский мод
+## Client Mod
 
-Автоматическая синхронизация схем и слоёв Litematica:
+Automatic Litematica schematic and layer synchronization:
 
 - [BobLitematics-Mod](https://github.com/MFcrychelt/BobLitematics-Mod)
 
-## Лицензия
+## License
 
-MIT — см. [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

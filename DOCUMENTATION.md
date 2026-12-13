@@ -1,460 +1,347 @@
-# Bob Litematics (v19.0.4) — Полная документация плагина и клиентского мода
-
-**Bob Litematics** — комплексная система совместного строительства для серверов Minecraft (Paper / Leaf / Purpur / Folia 1.21–26.3, Java 25) с сопутствующим клиентским модом на **Fabric 26.3 + Litematica 0.29.2**. Плагин объединяет в одном решении двустороннюю синхронизацию `.litematic` схем и слоёв, автоматический учёт ресурсов на складах и поставленных блоков, роли бригад, эскроу-фонд, биржу поставок, квесты, призовые пулы, сезонную лигу, интеграцию гильдий, 3D-голограммы, 3D-границы зон и защиту от эксплойтов.
-
-## Содержание
-
- 1. [Требования и установка](#1-требования-и-установка)
-
- 2. [Быстрый старт для игроков и Главных строителей](#2-быстрый-старт-для-игроков-и-главных-строителей)
-
- 3. [Роли в бригаде и права доступа](#3-роли-в-бригаде-и-права-доступа)
-
- 4. [Команды плагина (`/bob`)](#4-команды-плагина-bob)
-
- 5. [Права доступа (LuckPerms / Permissions)](#5-права-доступа-luckperms--permissions)
-
- 6. [Система GUI и ключевые механики](#6-система-gui-и-ключевые-механики)
-
- 7. [Клиентский мод (Fabric + Litematica)](#7-клиентский-мод-fabric--litematica)
-
- 8. [Плейсхолдеры (PlaceholderAPI)](#8-плейсхолдеры-placeholderapi)
-
- 9. [Интеграции со сторонними плагинами](#9-интеграции-со-сторонними-плагинами)
-
-10. [Настройка `config.yml` и кастомизация](#10-настройка-configyml-и-кастомизация)
-
-11. [Производительность и высокий онлайн](#11-производительность-и-высокий-онлайн)
-
-12. [Безопасность и защита от эксплойтов](#12-безопасность-и-защита-от-эксплойтов)
-
-13. [Сборка из исходников и Developer API](#13-сборка-из-исходников-и-developer-api)
-
-## 1. Требования и установка
-
-### Серверный плагин (`server-plugin`)
-
-* **Ядро:** Paper / Leaf / Purpur / Folia `1.21.11+` / `26.3` (`folia-supported: true`).
-
-* **Java:** Java 25.
-
-* **Обязательные зависимости:** нет (все интеграции мягкие `softdepend` и подключаются автоматически).
-
-* **Установка:**
-
-  1. Соберите или скопируйте `BobLitematics-*.jar` в папку `plugins/`.
-
-  2. Перезапустите сервер — создадутся файлы `config.yml`, `quests.yml`, `projects.yml` и папка `schematics/`.
-
-  3. Выдайте права в LuckPerms (`boblitematics.use`, `boblitematics.propose`, `boblitematics.create`, `boblitematics.upload`, `boblitematics.admin`).
-
-  4. Настройте название сервера, валюту и тексты GUI в `config.yml` → `branding:` и выполните `/bob reload`.
-
-### Клиентский мод (`client-mod-litematica-sync`)
-
-* **Платформа:** Minecraft `26.3`, Fabric Loader `>=0.19.5`, Fabric API, MaLiLib `>=0.30.3`, Litematica `>=0.29.2`.
-
-* **Установка:** поместите собранный `.jar` мода в папку `.minecraft/mods/`.
-
-* Мод **не обязателен** для игры на сервере (игроки без мода и Bedrock-игроки через Geyser/Floodgate пользуются всеми GUI, складами, квестами и наградами; мод добавляет автоматическую синхронизацию 3D-схем Litematica и слоёв).
-
-## 2. Быстрый старт для игроков и Главных строителей
-
-### Для обычного игрока (строителя)
-
-1. Введите `/bob` (или нажмите кнопку **«Стройки»** в окне чата с модом) — откроется главное меню всех строек сервера.
-
-2. Выберите проект → нажмите **«Вступить в стройку»** (в открытых проектах вход мгновенный, в закрытых отправляется заявка Главному строителю; участники привязанной гильдии входят сразу без заявки).
-
-3. Внутри проекта показаны все нужные материалы: сколько лежит на складе, сколько уже поставлено в зоне и сколько осталось добыть.
-
-4. Нажмите **ЛКМ** по нужному материалу, чтобы взяться за его добычу (одним материалом могут заниматься сразу несколько игроков; повторный ЛКМ снимает вас с добычи).
-
-5. Складывайте ресурсы в сундуки/бочки/шалкеры зоны склада и стройте по голограмме Litematica — прогресс, очки квестов и рейтинг обновляются автоматически.
-
-6. Полученные предметные награды забирайте командой `/bob claim`.
-
-### Для Главного строителя (создание и запуск проекта)
-
-1. Выделите территорию стройки:
-
-   * топором WorldEdit/FAWE, **или**
-
-   * встроенными точками `/bob pos1` и `/bob pos2`, **или**
-
-   * напрямую по координатам `/bob createcoords <id> <x1> <y1> <z1> <x2> <y2> <z2> <Название>`.
-
-2. Создайте проект: `/bob create <id> <Название>` (ID — латиница/цифры/`_`/`-`, от 1 до 32 символов).
-
-3. При необходимости выделите отдельную зону склада: `/bob setstorage <id>`.
-
-4. Загрузите `.litematic` прямо из игры через клиентский мод (**Меню мода → Главному строителю → Загрузить .litematic**) — плагин сам пересчитает требуемые блоки и разошлёт схему всем игрокам.
-
-5. Откройте управление проектом в GUI (`/bob manage <id>`): настройте описание, открытость/закрытость, гильдию, роли бригады, приоритеты материалов, призовой фонд (эскроу), призовые пулы предметов и 3D-голограмму.
-
-## 3. Роли в бригаде и права доступа
-
-В каждом проекте действует чёткая иерархия из 5 ролей:
-
-| Роль | Отображение | Возможности | 
-| ----- | ----- | ----- | 
-| `OWNER` | **Главный строитель** | Полный контроль: все настройки, загрузка/утверждение/откат `.litematic`, пауза, завершение, удаление, передача проекта (`/bob transfer`). | 
-| `ASSISTANT` | **Помощник Гл. строителя** | Почти полный контроль, включая загрузку, предпросмотр, утверждение и откат `.litematic`, управление бригадой, складом, фондом, спринтами и призами. **Не может** удалять, ставить на паузу, завершать или передавать проект. | 
-| `FOREMAN` | **Прораб** | Управление бригадой, приоритетами материалов, заявками на бирже поставок, заметками, объявлениями, спринтами и синхронизацией слоёв. | 
-| `SUPPLIER` | **Снабженец** | Участник снабжения, приоритетная работа со складом и биржей поставок. | 
-| `BUILDER` | **Строитель** | Базовый принятый участник стройки (учитывается в счётчике участников BossBar, автоматически подписан на уведомления с возможностью отписаться). | 
-
-> **Права лидера гильдии:** если проект привязан к гильдии (например, `justTeams`, `SimpleClans`, `Towny` и др.) и в `config.yml` включено `guilds.leader-has-assistant-rights: true`, лидер этой гильдии автоматически получает права уровня `ASSISTANT` на все проекты своей гильдии.
-
-## 4. Команды плагина (`/bob`)
-
-Алиасы основной команды: `/projects`, `/mcp`, `/boblitematics`, `/cq`.
-
-### Основные команды для всех игроков
-
-| Команда | Описание | 
-| ----- | ----- | 
-| `/bob` или `/bob gui` | Открыть главное меню всех строек сервера | 
-| `/bob search [название]` | Открыть GUI поиска проектов по названию, ID, автору или описанию (без аргументов запрашивает текст в чат) | 
-| `/bob list [ник]` | Открыть GUI всех проектов игрока с указанием его роли и вклада (без ника — ваши проекты) | 
-| `/bob in <значение>` | Режим совместимости для кастомных чатов (FlectonePulse и др.) при вводе данных для GUI | 
-| `/bob top <id>` | Открыть Топ-30 строителей проекта | 
-| `/bob rep [ник]` / `/bob qtop [ник]` | Лидерборд очков квестов (импакта) конкретного Главного строителя | 
-| `/bob fund <id> <сумма>` | Пополнить призовой эскроу-фонд проекта через Vault | 
-| `/bob supply list <id>` | Открыть биржу поставок проекта | 
-| `/bob supply take <id> <orderId>` | Взять заявку на поставку материалов | 
-| `/bob claim` | Забрать выигранные призовые предметы (безопасно для оффлайн-выдачи) | 
-| `/bob prizes <id>` | Открыть меню призовых пулов проекта | 
-| `/bob gallery` | Открыть витрину завершённых проектов | 
-| `/bob league` | Открыть Сезонную лигу строителей | 
-| `/bob borders` | Включить/скрыть 3D-границы зон у себя | 
-| `/bob hud` | Включить/отключить HUD прогресса при входе в зону | 
-| `/bob bossbar` | Включить/скрыть верхнюю полосу общего серверного квеста | 
-| `/bob outline <id>` | Включить/выключить контур частиц для конкретной зоны | 
-| `/bob sync` | Повторно синхронизировать актуальные `.litematic` схемы с сервера | 
-| \`/bob help \[1 | 2 | 
-
-### Команды гильдий (`/bob guild`)
-
-| Команда | Описание | 
-| ----- | ----- | 
-| `/bob guild projects [название]` | Открыть GUI всех проектов вашей (или указанной) гильдии | 
-| `/bob guild top` | Открыть рейтинг строительных гильдий сервера | 
-| `/bob guild link <id>` | Привязать проект к вашей текущей гильдии | 
-| `/bob guild unlink <id>` | Отвязать проект от гильдии | 
-| `/bob guild only <id>` | Включить/выключить режим доступа «Только для гильдии» | 
-| `/bob guild inviteall <id>` | В 1 клик добавить всех участников гильдии в бригаду проекта (офицеры → `FOREMAN`, остальные → `BUILDER`) | 
-| `/bob guild call <id> [текст]` | Отправить звуковой созыв с координатами всем онлайн-участникам гильдии | 
-
-### Команды Главного строителя и Прораба
-
-| Команда | Описание | 
-| ----- | ----- | 
-| `/bob pos1` / `/bob pos2` | Задать углы выделения без WorldEdit | 
-| `/bob create <id> <Название>` | Создать проект по выделенной зоне | 
-| `/bob createcoords <id> <x1 y1 z1 x2 y2 z2> <Название>` | Создать проект напрямую по координатам | 
-| `/bob setcoords <id> <x1 y1 z1 x2 y2 z2>` | Изменить границы зоны координатами | 
-| `/bob manage <id>` | Открыть панель управления проектом | 
-| `/bob setstorage <id>` | Привязать отдельную зону склада | 
-| `/bob move <id> <dx> <dy> <dz>` | Сдвинуть зону, склад, границы, голограмму, NPC и `.litematic` | 
-| `/bob setdesc <id> <текст>` | Изменить описание проекта | 
-| `/bob setpurpose <id> <текст>` | Изменить назначение проекта | 
-| `/bob settown <id> <название>` | Вручную привязать город/гильдию | 
-| `/bob announce <id> <текст>` | Отправить объявление бригаде и подписчикам | 
-| `/bob addhand <id> <кол-во>` | Добавить предмет из руки (ванилла или кастомный) в требования | 
-| \`/bob priority  <предмет> <NORMAL | HIGH | 
-| `/bob team add <id> <ник> <роль>` | Добавить игрока в бригаду (`ASSISTANT`, `FOREMAN`, `SUPPLIER`, `BUILDER`) | 
-| `/bob team remove <id> <ник>` / `list <id>` | Удалить участника / открыть меню бригады | 
-| `/bob supply request <id> <материал> <кол-во> [награда]` | Создать заявку на бирже поставок | 
-| `/bob supply cancel <id> <orderId>` | Отменить заявку на поставку | 
-| `/bob sprint create <id> <HH:mm> <HH:mm> <цель%> [очки]` *(алиас: `pquest`)* | Запланировать временной квест-спринт на % прогресса стройки (пример: `/bob sprint create tavern 16:00 20:00 25 500`) | 
-| `/bob sprint info <id>` / `stop <id>` *(алиас: `pquest`)* | Посмотреть прогресс или отменить активный спринт | 
-| \`/bob schematic list | bind | 
-| `/bob hologram <id>` | Поставить или переместить 3D-голограмму проекта в вашу позицию | 
-| \`/bob npc spawn | remove \` | 
-| `/bob transfer <id> <ник>` | Начать 2-шаговую передачу прав Главного строителя (подтверждение `/bob transfer confirm` или отмена `/bob transfer cancel`; прежний владелец становится `ASSISTANT`) | 
-| `/bob complete <id>` | Завершить проект (выплатить эскроу, выдать призовые пулы, перенести в витрину) | 
-| `/bob delete <id>` | Удалить проект (с автоматическим возвратом эскроу и призовых предметов) | 
-
-### Команды администратора (`boblitematics.admin`)
-
-| Команда | Описание | 
-| ----- | ----- | 
-| `/bob admin` | Открыть защищённую Админ-панель (все проекты с предупреждениями и подтверждениями, статус интеграций, перезагрузка, ресурспак, сезон) | 
-| `/bob reload` | Перезагрузить `config.yml`, `projects.yml`, `quests.yml`, очистить кэш схем, обновить голограммы и веб-карты | 
-| `/bob top sync <id>` | Асинхронно пересчитать статистику блоков проекта через CoreProtect | 
-| \`/bob addreq  <MATERIAL | provider:id> <кол-во>\` | 
-| `/bob importwg <id> <wgRegion> <Название>` | Импортировать регион WorldGuard как проект | 
-| `/bob setreward <id> <сумма>` | Установить размер призового фонда | 
-| `/bob resourcepack` | Сгенерировать ресурспак 3D-границ и конфиг | 
-| \`/bob quest start  | stop | 
-| \`/bob league reward | reset \[название\]\` | 
-| \`/bob constructor import | link | 
-
-## 5. Права доступа (LuckPerms / Permissions)
-
-| Право | По умолчанию | Описание | 
-| ----- | ----- | ----- | 
-| `boblitematics.use` | `true` | Доступ к `/bob`, GUI, участию в стройках, бирже, квестам и `/bob claim` | 
-| `boblitematics.propose` | `true` | Возможность предлагать `.litematic` версии Главному строителю на предпросмотр и утверждение | 
-| `boblitematics.create` | `op` | Создание и управление собственными строительными проектами | 
-| `boblitematics.upload` | `op` | Загрузка и утверждение `.litematic` схем на сервер | 
-| `boblitematics.admin` | `op` | Полный админ-доступ, видимость кнопки Админ-панели в `/bob`, аудит действий `[AdminAudit]` | 
-
-*(Для обратной совместимости также продолжают распознаваться старые права `minecavern.projects.*`.)*
-
-## 6. Система GUI и ключевые механики
-
-* **Главное меню (`/bob`):** все проекты с визуальной шкалой прогресса (`█░`), кнопки поиска, «Мои проекты», 3D-границ, HUD, квестов, витрины завершённых строек, Сезонной лиги, а также (если подключены плагины гильдий) «Проекты гильдии» и «Рейтинг гильдий». Кнопки неподключённых интеграций скрываются автоматически.
-
-* **Сортировка и добыча материалов:** воронка в окне проекта переключает режимы (все / только несобранные / по приоритету `×3 → ×2 → ×1`) с подсветкой активного пункта. Клик по предмету закрепляет/снимает игрока с добычи; отдельная кнопка открывает список всех добытчиков.
-
-* **Призовые пулы предметов (`OVERALL`, `QUESTS`, `IMPACT`):** Главный строитель раскладывает реальные предметы в 3 ряда по 7 ячеек (за 1-е, 2-е и 3-е места) в каждой из 3 категорий. При завершении проекта предметы автоматически уходят победителям в `/bob claim`; при удалении проекта — возвращаются владельцу.
-
-* **Эскроу-фонд и Биржа поставок:** пожертвования `/bob fund` хранятся в эскроу и распределяются между топ-строителями при завершении (или возвращаются вкладчикам при удалении). Из доступного остатка эскроу прораб создаёт оплачиваемые заявки на поставку материалов.
-
-* **Квесты Главного строителя (материалы + спринты прогресса):** очки квестов привязываются к конкретному Главному строителю (рейтинг `/bob rep <ник>`):
-
-  * *Квесты на материалы:* Главный строитель задаёт приоритет предметов (`NORMAL ×1`, `HIGH ×2`, `URGENT ×3`) — принос ресурсов на склад начисляет очки (при изъятии списываются).
-
-  * *Спринты прогресса по времени:* Главный строитель или Прораб задаёт временное окно (например, `16:00–20:00`), целевой прирост прогресса в `%` (например, `+25%`) и пул очков; игроки, поставившие больше всех блоков за это окно, получают очки. Запуск в GUI: **Управление проектом (`/bob manage <id>`) → Фонд, Биржа и Спринты → «Запустить спринт прогресса» (часы)**, либо командой `/bob sprint create` (`/bob pquest create`).
-
-* **История версий и предпросмотр `.litematic`:** игроки с `boblitematics.propose` могут предлагать схемы; Главный строитель и `ASSISTANT` могут нажать ПКМ в истории версий, чтобы загрузить **разблокированный предпросмотр** (можно свободно двигать и крутить в Litematica), а затем утвердить или откатить версию.
-
-* **3D-голограммы:** выполнены на базе `TextDisplay` с полупрозрачной тёмно-графитовой карточкой, полной яркостью днём и ночью, 12-сегментной шкалой прогресса и настраиваемой HEX-палитрой в `config.yml`. Координаты сохраняются в `projects.yml` и восстанавливаются после перезагрузки сервера.
-
-* **Админ-панель (`/bob admin`):** список всех проектов с красным баннером-предупреждением для чужих строек, экран подтверждения для опасных операций (удаление, пауза, завершение, сброс сезона), аудит `[AdminAudit]` в консоль и экран **«Статус интеграций»** с индикаторами из зелёного/красного бетона и переключением настроек прямо из GUI.
-
-## 7. Клиентский мод (Fabric + Litematica)
-
-### Команды клиента
-
-* `/mclitematica` (или `/mclitematica gui`) — открыть главное окно клиентского мода.
-
-* `/mclitematica toggle` — скрыть/показать все серверные 3D-схемы.
-
-* `/mclitematica list` — вывести список активных серверных схем и их координат.
-
-* `/mclitematica editor` — открыть редактор позиции кнопок в окне чата.
-
-* `/mclitematica push <projectId> [autoScan]` — отправить выбранное в Litematica размещение на сервер.
-
-* `/mclitematica synclayer <projectId>` — синхронизировать текущий слой Litematica всем участникам проекта.
-
-### Устройство интерфейса мода
-
-1. **Панель в окне чата (не перехватывает фокус и Tab!):**
-
-   * По умолчанию всего **3 кнопки** с всплывающими подсказками: `Стройки` (`/bob`), `Схемы: ВКЛ/ВЫКЛ` (мгновенно меняет статус) и `Меню мода`.
-
-   * В редакторе HUD можно передвинуть панель кликом в любое место экрана, переключить строка/столбец, скрыть её или включить 2 доп. кнопки прораба (`⬆ Схема`, `📡 Слой всем`).
-
-2. **Главное окно мода (3 зоны ответственности, всего 7 кнопок):**
-
-   * **Сервер** (зелёная зона): `Все стройки (/bob)`, `Мои проекты (/bob list)`.
-
-   * **Отображение у вас** (голубая зона): `Схемы в мире: ВИДНЫ/СКРЫТЫ`, `Границы зон`, `Скачать схемы заново`.
-
-   * **Главному строителю** (золотая зона): `Загрузить .litematic →` (пошаговый мастер, где серверные копии автоматически скрыты) и `Слои для бригады →` (отдельное окно выбора проекта, режима слоя на русском и рассылки слоя).
-
-   * **Интерфейс**: `⚙ Кнопки в окне чата`.
-
-3. **Прямая интеграция в 4 экрана Litematica (без Mixin):**
-
-   * `GuiMainMenu` (`M`) — кнопки `Bob: Панель мода` и `Меню строек (/bob)`.
-
-   * `GuiSchematicPlacementsList` — `⬆ Загрузить свою на сервер` и `👁 Серверные: ВКЛ/ВЫКЛ`.
-
-   * `GuiPlacementConfiguration` — `⬆ Отправить ЭТУ схему на сервер` (показывается только для личных локальных схем).
-
-   * `GuiRenderLayer` — `📡 Показать этот слой всем (<проект>)`.
-
-## 8. Плейсхолдеры (PlaceholderAPI)
-
-Работают оба префикса: **`%bob_<ключ>%`** (основной) и **`%mcprojects_<ключ>%`** (обратная совместимость). Внешний вид префиксов настраивается в `config.yml` → `placeholders:`.
-
-### Готовые префиксы для чата и TAB *(возвращают `""`, если у игрока нет проекта/роли)*
-
-* `%bob_chat_prefix%` — полный префикс (роль + текущий проект)
-
-* `%bob_chat_prefix_compact%` — компактный префикс (значок роли + проект)
-
-* `%bob_role_prefix%` / `%bob_role_short%` — префикс роли (`[Гл.Строитель]`) / значок (`★`, `✦`, `⚒`, `📦`, `⛏`)
-
-* `%bob_project_prefix%` — тег текущего проекта (`[Спавн]`)
-
-* `%bob_league_prefix%` — значок тира сезонной лиги (пусто при 0 очков)
-
-### Роли, текущий проект и списки проектов игрока
-
-* `%bob_role%`, `%bob_role_plain%`, `%bob_role_raw%` (`OWNER`..`NONE`)
-
-* `%bob_highest_role%`, `%bob_highest_role_prefix%`, `%bob_highest_role_short%`, `%bob_highest_role_raw%`
-
-* `%bob_is_owner%`, `%bob_is_member%` (`true`/`false`)
-
-* `%bob_current_project%`, `%bob_current_project_id%`, `%bob_current_project_percent%`, `%bob_current_project_bar%`, `%bob_current_project_role%`, `%bob_current_project_members%`
-
-* `%bob_zone_project%`, `%bob_zone_percent%` (проект, в зоне которого игрок стоит прямо сейчас)
-
-* `%bob_projects%`, `%bob_projects_owned%`, `%bob_projects_count%`, `%bob_projects_owned_count%`, `%bob_projects_completed_count%`
-
-### Гильдии, вклад, квесты, призы и лига
-
-* `%bob_guild%`, `%bob_guild_provider%`, `%bob_guild_is_leader%`, `%bob_guild_projects_count%`
-
-* `%bob_total_blocks%`, `%bob_total_funded%`, `%bob_quest_points%`, `%bob_pending_prizes%`, `%bob_claimed_materials%`
-
-* `%bob_league_score%`, `%bob_league_tier%`, `%bob_league_tier_plain%`, `%bob_league_rank%`
-
-* `%bob_league_top_<1-30>_name|score|tier|tierplain%`
-
-* `%bob_qtop_<owner>_<1-30>_name|points|materials|progress%`
-
-### Конкретный проект (`project_<id>_...`) и глобальные счётчики
-
-* `%bob_active_count%`, `%bob_completed_count%`, `%bob_total_count%`, `%bob_quest_active%`, `%bob_quest_progress%`, `%bob_quest_goal%`
-
-* `%bob_project_<id>_name|purpose|description|state|owner|town|guild|guild_only|access|members|percent|built|bar|containers|reward%`
-
-* `%bob_project_<id>_player_placed|net|rank|role|role_plain|role_prefix|role_short|role_raw|is_member%`
-
-* `%bob_project_<id>_top_<1-30>_name|placed|net|share%`
-
-* `%bob_project_<id>_mat_<1-45>_name|storage|placed|required|remaining|percent%`
-
-## 9. Интеграции со сторонними плагинами
-
-Все интеграции работают через безопасные мягкие хуки и видны в `/bob admin` → **Статус интеграций**:
-
-* **Выделение и регионы:** WorldEdit, FastAsyncWorldEdit (FAWE), WorldGuard.
-
-* **История и статистика блоков:** CoreProtect (асинхронный расчёт Топ-30).
-
-* **Экономика и права:** Vault (эскроу, биржа поставок, квесты), LuckPerms (временные титулы за Топ-1 и Сезонную лигу).
-
-* **Гильдии, кланы, команды и города:** justTeams, SimpleClans, UltimateClans (UClans), BetterTeams, Guilds, Parties, Factions, SuperiorSkyblock2, Towny, Lands, HuskTowns, GriefPrevention, PlotSquared.
-
-* **Кастомные предметы:** CraftEngine, ItemsAdder, Nexo, Oraxen.
-
-* **Визуал, NPC и коммуникация:** FancyNpcs (NPC-прораб со скином владельца), **BulletinBoard 26.3** (физическая 3D-доска записок рядом с NPC с переносом Главным строителем), Citizens + Constructor 4.1, BlueMap, Squaremap, Dynmap.
-
-* **Инфраструктура и совместимость:** PlaceholderAPI, PacketEvents (защита чужих ActionBar), Floodgate / Geyser (Bedrock), HikariCP MySQL/MariaDB + HuskSync, Folia, GameUI / zMenu (через `ui.mode: CUSTOM_COMMAND` или `ProjectsUiProvider`).
-
-## 10. Настройка `config.yml` и кастомизация
-
-Основные секции `config.yml`:
-
-* `branding:` — название сервера (`server-name`), префикс чата (`chat-prefix`), название и сокращение валюты (`currency-name`, `currency-short`).
-
-* `gui-texts:` — настройка заголовков и подсказок GUI с поддержкой `&-цветов` и переменных `{server}`, `{project}`, `{currency}` (заголовки автоматически подрезаются, чтобы не выходить за окно).
-
-* `placeholders:` — форматы префиксов ролей (`role-prefixes`, `role-short`), тегов проектов и чата (`chat-prefix-format`, `chat-prefix-compact-format`).
-
-* `holograms:` — полная HEX-палитра (`#RRGGBB`) и прозрачность фона 3D-голограмм.
-
-* `guilds:` — включение интеграции, авто-привязка проектов, права `ASSISTANT` для лидера/офицеров гильдии, авто-приём участников гильдии в закрытые проекты.
-
-* `performance:` — тюнинг под высокий онлайн (лимит чанков/тик на игрока, размер RAM-кэша схем, лимит одновременных распаковок, батч Round-Robin сканера, фильтрация по миру при входе).
-
-* `storage:` — `YAML` (по умолчанию) или `MYSQL` / `MARIADB` с пулом HikariCP и кросс-серверной синхронизацией.
-
-* `integrations:`, `bulletin-board:`, `fancy-npcs:`, `coreprotect:`, `zone-hud:`, `zone-borders:`, `webmaps:`, `discord-webhook:`, `litematica-upload:`, `season-league:`, `project-hooks:`.
-
-## 11. Производительность и высокий онлайн
-
-Плагин и мод спроектированы для стабильных 20.0 TPS при 100–300+ игроках и десятках активных строек:
-
-* **O(1) пространственный индекс по чанкам (`spatialChunkIndex`):** проверка `BlockPlaceEvent`, `BlockBreakEvent`, сундуков и HUD зон выполняется за O(1) без перебора всех проектов.
-
-* **Инкрементальный учёт блоков + Round-Robin скан контейнеров:** поставленные/сломанные блоки считаются мгновенно в памяти, а сундуки сканируются порциями (`max-projects-scanned-per-cycle`) без периодических лаг-спайков.
-
-* **Кэш готовых чанков `.litematic` + сглаженная очередь отправки:** при обновлении схемы файл читается с диска и кодируется **1 раз** для всех онлайн-игроков, а пакеты отправляются не быстрее `max-chunks-per-tick-per-player` (по умолчанию 2 чанка/тик), исключая просадки Netty и кики при входе.
-
-* **Кэш рефлексии гильдий (TTL 5 сек):** плейсхолдеры чата/TAB не нагружают сервер повторными рефлексивными вызовами.
-
-* **Потокобезопасность (`ConcurrentHashMap`):** безопасная параллельная работа событий, PlaceholderAPI, CoreProtect и Folia.
-
-* **Неблокирующий клиентский мод:** вся запись на диск, хеширование SHA-256 и парсинг GZIP/NBT выполняются в фоновом потоке `BobLitematics-IO`, неизменённые схемы пропускаются по SHA-256, а при свёрнутом окне Minecraft (`!isWindowActive()`) тяжёлая перестройка 3D-чанков откладывается и применяется плавно по 1 схеме за тик после возврата в игру.
-
-## 12. Безопасность и защита от эксплойтов
-
-### Защита сервера от модифицированного клиента и игроков
-
-* **Анти-дюп призовых пулов:** эксклюзивная блокировка редактирования (`activePrizeEditors` — только 1 редактор на категорию), принудительное закрытие редактора перед возвратом предметов при удалении проекта и блокировка `COLLECT_TO_CURSOR` (нельзя вытянуть декоративные иконки двойным кликом).
-
-* **Анти-дюп очков квестов:** отслеживание `activeStorageViewers` на контейнер предотвращает двойное начисление очков при одновременном открытии одного сундука двумя игроками.
-
-* **Защита экономики:** проверки `Double.isFinite()`, диапазонов (`1..1_000_000_000`) и `NumberFormatException` во всех денежных командах и чат-вводе.
-
-* **Защита канала загрузки `.litematic`:** лимит размера пакета (`40 КБ`), лимит файла (`2 МБ`), лимит распакованного NBT (`16 МБ`, защита от GZIP-бомб и переполнения габаритов `Size`), семафор одновременных распаковок, глобальный лимит активных сессий (`32`), авто-очистка оборванных сессий, кулдаун `SYNC_LAYER_STATE` (`1.5с`), лимит неподтверждённых предложений (`10` на проект) и проверка `guildOnly`.
-
-* **Защита ID и чат-ввода:** строгий regex `^[a-zA-Z0-9_-]{1,32}$` для ID проектов (исключает `../` и поломку YAML) и фильтрация управляющих символов в чат-промптах.
-
-### Защита клиентского мода от вредоносного сервера
-
-* **Жёсткий лимит в кодеке `SyncPayload`:** пакеты больше `64 КБ` безопасно отбрасываются до выделения буфера.
-
-* **Проверка GZIP-магии (`0x1F 0x8B`) и Path Traversal:** клиент принимает только валидные GZIP-архивы `.litematic` до `4 МБ` и проверяет канонический путь (`targetPath.normalize().startsWith(syncDir.normalize())`) перед записью на диск.
-
-* **Лимиты памяти и спама:** максимум `16` одновременных загрузок, `40` синхронизированных схем, `16` отложенных схем в свёрнутом состоянии, обрезка координат/названий и rate-limit входящих пакетов слоёв (`200 мс`).
-
-## 13. Сборка из исходников и Developer API
-
-### Сборка (Java 25 + Gradle)
-
-```
-# Серверный плагин
+# Bob Litematics (v19.0.4) — Complete Documentation
+
+**Bob Litematics** is a collaborative construction system for Minecraft servers (Paper / Leaf / Purpur / Folia 1.21–26.3, Java 25) with a companion client mod for **Fabric 26.3 + Litematica 0.29.2**. It combines two-way `.litematic` schematic and layer sync, automatic storage and placed-block tracking, crew roles, escrow funds, a supply exchange, quests, prize pools, a seasonal league, guild integration, 3D holograms, web-map markers, and a protected admin workflow.
+
+## Contents
+
+1. [Requirements and Installation](#1-requirements-and-installation)
+2. [Quick Start](#2-quick-start)
+3. [Crew Roles and Access](#3-crew-roles-and-access)
+4. [Plugin Commands (`/bob`)](#4-plugin-commands-bob)
+5. [Permissions (LuckPerms)](#5-permissions-luckperms)
+6. [GUI System and Core Mechanics](#6-gui-system-and-core-mechanics)
+7. [Client Mod (Fabric + Litematica)](#7-client-mod-fabric--litematica)
+8. [PlaceholderAPI Placeholders](#8-placeholderapi-placeholders)
+9. [Third-Party Integrations](#9-third-party-integrations)
+10. [Configuration and Customization](#10-configuration-and-customization)
+11. [Performance and High Player Counts](#11-performance-and-high-player-counts)
+12. [Security and Exploit Protection](#12-security-and-exploit-protection)
+13. [Building from Source and Developer API](#13-building-from-source-and-developer-api)
+14. [Use Cases and Server Pitch](#14-use-cases-and-server-pitch)
+
+## 1. Requirements and Installation
+
+### Server Plugin
+
+- **Platform:** Paper / Leaf / Purpur / Folia `1.21.11+` / `26.3` (`folia-supported: true`)
+- **Java:** Java 25
+- **Required dependencies:** none; all integrations use `softdepend` and are connected automatically
+- **Installation:**
+  1. Build or copy `BobLitematics-*.jar` into `plugins/`.
+  2. Restart the server. The plugin creates `config.yml`, `quests.yml`, `projects.yml`, and the `schematics/` directory.
+  3. Grant LuckPerms permissions: `boblitematics.use`, `boblitematics.propose`, `boblitematics.create`, `boblitematics.upload`, `boblitematics.admin`.
+  4. Configure branding, currency, and GUI texts in `config.yml` under `branding:` and run `/bob reload`.
+
+### Client Mod
+
+- **Platform:** Minecraft `26.3`, Fabric Loader `>=0.19.5`, Fabric API, MaLiLib `>=0.30.3`, Litematica `>=0.29.2`
+- **Installation:** place the mod JAR in `.minecraft/mods/`.
+- The mod is **optional** for gameplay. Players without the mod and Bedrock players through Geyser/Floodgate can use every GUI, storage feature, quest, and reward. The mod adds automatic 3D Litematica schematic and layer synchronization.
+
+## 2. Quick Start
+
+### For Builders
+
+1. Run `/bob` or click the **Projects** button in the mod’s chat overlay to open the server project menu.
+2. Select a project and click **Join project**. Open projects admit immediately; closed projects notify the project owner. Members of a linked guild can join without an application.
+3. The project screen shows every required material: how much is in storage, how much is already placed in the zone, and how much remains.
+4. Left-click a material to claim gathering work. Multiple players can gather the same material. Left-click again to release it.
+5. Deposit resources into chests, barrels, or shulker boxes in the storage zone and build according to the Litematica hologram. Progress, quest points, and rankings update automatically.
+6. Collect item rewards with `/bob claim`.
+
+### For Project Owners
+
+1. Select the construction area:
+   - with a WorldEdit/FAWE wand, **or**
+   - with `/bob pos1` and `/bob pos2`, **or**
+   - directly by coordinates: `/bob createcoords <id> <x1> <y1> <z1> <x2> <y2> <z2> <Name>`.
+2. Create the project: `/bob create <id> <Name>`. IDs use Latin letters, digits, `_`, and `-`, 1–32 characters.
+3. Optionally define a separate storage zone: `/bob setstorage <id>`.
+4. Upload a `.litematic` from the client mod: **Mod Menu → Project Owner → Upload .litematic**. The plugin recalculates required blocks and distributes the schematic to all players.
+5. Manage the project through `/bob manage <id>`: description, open/closed state, guild, crew roles, material priorities, escrow fund, item prize pools, and the 3D hologram.
+
+## 3. Crew Roles and Access
+
+Each project has five roles:
+
+| Role | Display | Capabilities |
+| --- | --- | --- |
+| `OWNER` | **Project Owner** | Full control: all settings, upload/approve/rollback `.litematic`, pause, complete, delete, transfer (`/bob transfer`). |
+| `ASSISTANT` | **Assistant Owner** | Nearly full control, including upload, preview, approval/rollback, crew, storage, fund, sprints, and prizes. Cannot delete, pause, complete, or transfer the project. |
+| `FOREMAN` | **Foreman** | Crew management, material priorities, supply-exchange orders, notes, announcements, sprints, and layer synchronization. |
+| `SUPPLIER` | **Supplier** | Supply-focused member with priority access to storage and the supply exchange. |
+| `BUILDER` | **Builder** | Standard accepted project member. Counted in the BossBar member total and subscribed to notifications, with an option to unsubscribe. |
+
+> **Guild leader rights:** if a project is linked to a guild (`justTeams`, `SimpleClans`, `Towny`, etc.) and `guilds.leader-has-assistant-rights: true` is enabled, the guild leader automatically receives `ASSISTANT` rights on all projects owned by that guild.
+
+## 4. Plugin Commands (`/bob`)
+
+Primary aliases: `/projects`, `/mcp`, `/boblitematics`, `/cq`.
+
+### Player Commands
+
+| Command | Description |
+| --- | --- |
+| `/bob` or `/bob gui` | Open the main project menu. |
+| `/bob search [name]` | Search projects by name, ID, owner, or description. Without an argument, requests text in chat. |
+| `/bob list [player]` | Open all projects for a player, including role and contribution. Without a player, shows your projects. |
+| `/bob in <value>` | Compatibility input mode for custom chat plugins (for example, FlectonePulse). |
+| `/bob top <id>` | Open the project’s Top-30 builders. |
+| `/bob rep [player]` / `/bob qtop [player]` | Quest-point leaderboard for a project owner. |
+| `/bob fund <id> <amount>` | Add to a project’s escrow prize fund through Vault. |
+| `/bob supply list <id>` | Open the project’s supply exchange. |
+| `/bob supply take <id> <orderId>` | Accept a material supply order. |
+| `/bob claim` | Collect won prize items safely, including offline delivery. |
+| `/bob prizes <id>` | Open the project’s prize-pool menu. |
+| `/bob gallery` | Open the gallery of completed projects. |
+| `/bob league` | Open the seasonal builder league. |
+| `/bob borders` | Toggle your 3D zone borders. |
+| `/bob hud` | Toggle the progress HUD while inside a zone. |
+| `/bob bossbar` | Toggle the global server-quest BossBar. |
+| `/bob outline <id>` | Toggle the particle outline for a zone. |
+| `/bob sync` | Re-sync the latest `.litematic` schematics from the server. |
+| `/bob help [1|2|3]` | Show command help pages. |
+
+### Guild Commands (`/bob guild`)
+
+| Command | Description |
+| --- | --- |
+| `/bob guild projects [name]` | Open all projects for your guild or the named guild. |
+| `/bob guild top` | Open the server’s construction-guild ranking. |
+| `/bob guild link <id>` | Link a project to your current guild. |
+| `/bob guild unlink <id>` | Unlink a project from its guild. |
+| `/bob guild only <id>` | Toggle guild-only access. |
+| `/bob guild inviteall <id>` | Add every guild member to the crew in one click. Officers become `FOREMAN`; other members become `BUILDER`. |
+| `/bob guild call <id> [text]` | Send an audible call with the project coordinates to online guild members. |
+
+### Owner and Foreman Commands
+
+| Command | Description |
+| --- | --- |
+| `/bob pos1` / `/bob pos2` | Set selection corners without WorldEdit. |
+| `/bob create <id> <Name>` | Create a project from the current selection. |
+| `/bob createcoords <id> <x1 y1 z1 x2 y2 z2> <Name>` | Create a project directly from coordinates. |
+| `/bob setcoords <id> <x1 y1 z1 x2 y2 z2>` | Change zone boundaries by coordinates. |
+| `/bob manage <id>` | Open the project management panel. |
+| `/bob setstorage <id>` | Link a separate storage zone. |
+| `/bob move <id> <dx> <dy> <dz>` | Move the zone, storage, borders, hologram, NPC, and `.litematic`. |
+| `/bob setdesc <id> <text>` | Change the project description. |
+| `/bob setpurpose <id> <text>` | Change the project purpose. |
+| `/bob settown <id> <name>` | Manually link a town or guild. |
+| `/bob announce <id> <text>` | Send an announcement to the crew and subscribers. |
+| `/bob addhand <id> <amount>` | Add the held item (vanilla or custom) to requirements. |
+| `/bob priority <id> <item> <NORMAL|HIGH|URGENT>` | Set material priority and multiplier. |
+| `/bob team add <id> <player> <role>` | Add a player to the crew (`ASSISTANT`, `FOREMAN`, `SUPPLIER`, `BUILDER`). |
+| `/bob team remove <id> <player>` / `/bob team list <id>` | Remove a member or open the crew menu. |
+| `/bob supply request <id> <material> <amount> [reward]` | Create a supply-exchange order. |
+| `/bob supply cancel <id> <orderId>` | Cancel a supply order. |
+| `/bob sprint create <id> <HH:mm> <HH:mm> <goal%> [points]` | Schedule a timed progress sprint (alias: `pquest`). Example: `/bob sprint create tavern 16:00 20:00 25 500`. |
+| `/bob sprint info <id>` / `/bob sprint stop <id>` | Show or cancel the active sprint. |
+| `/bob schematic list` / `/bob schematic bind` | List or bind schematics. |
+| `/bob hologram <id>` | Place or move the project’s 3D hologram at your position. |
+| `/bob npc spawn` / `/bob npc remove` | Spawn or remove the project NPC. |
+| `/bob transfer <id> <player>` | Start a two-step ownership transfer. Confirm with `/bob transfer confirm` or cancel with `/bob transfer cancel`. The previous owner becomes `ASSISTANT`. |
+| `/bob complete <id>` | Complete the project, pay escrow, distribute prize pools, and move it to the gallery. |
+| `/bob delete <id>` | Delete the project and automatically return escrow and prize items. |
+
+### Admin Commands (`boblitematics.admin`)
+
+| Command | Description |
+| --- | --- |
+| `/bob admin` | Open the protected admin panel with all projects, warnings, confirmations, integration status, reload controls, resource-pack controls, and season controls. |
+| `/bob reload` | Reload `config.yml`, `projects.yml`, and `quests.yml`; clear schematic caches; refresh holograms and web-map markers. |
+| `/bob top sync <id>` | Recalculate project block statistics asynchronously through CoreProtect. |
+| `/bob addreq <id> <MATERIAL|provider:id> <amount>` | Add a requirement manually. |
+| `/bob importwg <id> <wgRegion> <Name>` | Import a WorldGuard region as a project. |
+| `/bob setreward <id> <amount>` | Set the prize fund amount. |
+| `/bob resourcepack` | Generate the 3D-border resource pack and configuration. |
+| `/bob quest start` / `/bob quest stop` | Start or stop the server quest. |
+| `/bob league reward` / `/bob league reset [name]` | Award or reset the seasonal league. |
+| `/bob constructor import` / `/bob constructor link` | Import or link a Constructor project. |
+
+## 5. Permissions (LuckPerms)
+
+| Permission | Default | Description |
+| --- | --- | --- |
+| `boblitematics.use` | `true` | Access to `/bob`, GUI screens, project participation, supply exchange, quests, and `/bob claim`. |
+| `boblitematics.propose` | `true` | Submit `.litematic` versions to the owner for preview and approval. |
+| `boblitematics.create` | `op` | Create and manage construction projects. |
+| `boblitematics.upload` | `op` | Upload and approve `.litematic` schematics. |
+| `boblitematics.admin` | `op` | Full admin access, admin-panel visibility, and `[AdminAudit]` logging. |
+
+Legacy `minecavern.projects.*` permissions remain recognized for backward compatibility.
+
+## 6. GUI System and Core Mechanics
+
+- **Main menu (`/bob`):** all projects with visual progress bars (`█░`), search, **My Projects**, 3D borders, HUD, quests, completed-project gallery, seasonal league, and guild project/ranking buttons when a guild integration is available. Buttons for unavailable integrations are hidden automatically.
+- **Material sorting and gathering:** the hopper control switches between all materials, uncollected only, and priority order (`×3 → ×2 → ×1`). Clicking a material claims or releases gathering work; a separate button lists all gatherers.
+- **Item prize pools (`OVERALL`, `QUESTS`, `IMPACT`):** the owner places real items into three rows of seven slots for first, second, and third place in each category. On completion, items are delivered to winners through `/bob claim`; on deletion, they are returned to the owner.
+- **Escrow fund and supply exchange:** donations through `/bob fund` are held in escrow and distributed to top builders on completion, or returned to contributors on deletion. The remaining escrow can fund material supply orders created by the foreman.
+- **Owner quests (materials and progress sprints):** quest points are tied to the project owner and visible through `/bob rep <player>`.
+  - **Material quests:** the owner sets priorities (`NORMAL ×1`, `HIGH ×2`, `URGENT ×3`). Depositing resources into storage awards points; withdrawing them deducts points.
+  - **Timed progress sprints:** the owner or foreman sets a time window (for example, `16:00–20:00`), a target progress increase in percent, and a point pool. Players who place the most blocks during the window receive points. Start a sprint in **Project Management → Fund, Supply & Sprints → Start progress sprint**, or with `/bob sprint create`.
+- **Version history and `.litematic` preview:** players with `boblitematics.propose` can submit schematics. Owners and assistants can right-click a version to load an **unlocked preview** that can be moved and rotated freely in Litematica, then approve or roll it back.
+- **3D holograms:** built from `TextDisplay` entities with a translucent dark-graphite card, full daytime/night brightness, a 12-segment progress bar, and a configurable HEX palette in `config.yml`. Coordinates are stored in `projects.yml` and restored after restart.
+- **Admin panel:** all projects with warning banners for projects owned by other players, confirmation screens for destructive actions, `[AdminAudit]` console logging, and an **Integration Status** screen with green/red concrete indicators and GUI toggles.
+
+## 7. Client Mod (Fabric + Litematica)
+
+### Client Commands
+
+- `/mclitematica` or `/mclitematica gui` — open the mod’s main window.
+- `/mclitematica toggle` — show or hide all server 3D schematics.
+- `/mclitematica list` — list active server schematics and coordinates.
+- `/mclitematica editor` — edit chat-overlay button positions.
+- `/mclitematica push <projectId> [autoScan]` — upload the selected Litematica placement to the server.
+- `/mclitematica synclayer <projectId>` — synchronize the current Litematica layer to all project members.
+
+### Interface
+
+1. **Chat overlay (does not capture focus or Tab):**
+   - By default three buttons with tooltips: **Projects** (`/bob`), **Schematics: ON/OFF**, and **Mod Menu**.
+   - The HUD editor can move the panel anywhere, switch between a row and column, hide it, or enable two extra foreman buttons: **Upload schematic** and **Share layer**.
+2. **Main mod window (three areas, seven buttons):**
+   - **Server (green):** **All projects** (`/bob`), **My projects** (`/bob list`).
+   - **Client display (blue):** **World schematics: VISIBLE/HIDDEN**, **Zone borders**, **Re-download schematics**.
+   - **Project Owner (gold):** **Upload .litematic** (step-by-step wizard; server copies are hidden automatically) and **Crew layers** (separate project selector, localized layer mode, and layer broadcast).
+   - **Interface:** **Chat overlay buttons**.
+3. **Direct integration into four Litematica screens (no Mixin):**
+   - `GuiMainMenu` (`M`) — **Bob: Mod panel** and **Projects menu (`/bob`)**.
+   - `GuiSchematicPlacementsList` — **Upload mine to server** and **Server schematics: ON/OFF**.
+   - `GuiPlacementConfiguration` — **Send THIS schematic to server** (only for local personal schematics).
+   - `GuiRenderLayer` — **Show this layer to everyone (<project>)**.
+
+## 8. PlaceholderAPI Placeholders
+
+Both prefixes are supported: **`%bob_<key>%`** (primary) and **`%mcprojects_<key>%`** (backward compatibility). Prefix appearance is configured in `config.yml` under `placeholders:`.
+
+### Chat and TAB Prefixes
+
+These return an empty string when the player has no active project or role.
+
+- `%bob_chat_prefix%` — full prefix (role + current project)
+- `%bob_chat_prefix_compact%` — compact prefix (role icon + project)
+- `%bob_role_prefix%` / `%bob_role_short%` — role prefix / role icon (`★`, `✦`, `⚒`, `📦`, `⛏`)
+- `%bob_project_prefix%` — current project tag
+- `%bob_league_prefix%` — seasonal-league tier icon (empty at zero points)
+
+### Roles and Projects
+
+- `%bob_role%`, `%bob_role_plain%`, `%bob_role_raw%` (`OWNER`..`NONE`)
+- `%bob_highest_role%`, `%bob_highest_role_prefix%`, `%bob_highest_role_short%`, `%bob_highest_role_raw%`
+- `%bob_is_owner%`, `%bob_is_member%` (`true`/`false`)
+- `%bob_current_project%`, `%bob_current_project_id%`, `%bob_current_project_percent%`, `%bob_current_project_bar%`, `%bob_current_project_role%`, `%bob_current_project_members%`
+- `%bob_zone_project%`, `%bob_zone_percent%` (the project whose zone the player is currently in)
+- `%bob_projects%`, `%bob_projects_owned%`, `%bob_projects_count%`, `%bob_projects_owned_count%`, `%bob_projects_completed_count%`
+
+### Guilds, Contributions, Quests, Prizes, and League
+
+- `%bob_guild%`, `%bob_guild_provider%`, `%bob_guild_is_leader%`, `%bob_guild_projects_count%`
+- `%bob_total_blocks%`, `%bob_total_funded%`, `%bob_quest_points%`, `%bob_pending_prizes%`, `%bob_claimed_materials%`
+- `%bob_league_score%`, `%bob_league_tier%`, `%bob_league_tier_plain%`, `%bob_league_rank%`
+- `%bob_league_top_<1-30>_name|score|tier|tierplain%`
+- `%bob_qtop_<owner>_<1-30>_name|points|materials|progress%`
+
+### Project-Specific and Global
+
+- `%bob_active_count%`, `%bob_completed_count%`, `%bob_total_count%`, `%bob_quest_active%`, `%bob_quest_progress%`, `%bob_quest_goal%`
+- `%bob_project_<id>_name|purpose|description|state|owner|town|guild|guild_only|access|members|percent|built|bar|containers|reward%`
+- `%bob_project_<id>_player_placed|net|rank|role|role_plain|role_prefix|role_short|role_raw|is_member%`
+- `%bob_project_<id>_top_<1-30>_name|placed|net|share%`
+- `%bob_project_<id>_mat_<1-45>_name|storage|placed|required|remaining|percent%`
+
+See [PLACEHOLDERS.md](PLACEHOLDERS.md) for the full placeholder reference.
+
+## 9. Third-Party Integrations
+
+All integrations use safe soft hooks and appear in `/bob admin` → **Integration Status**:
+
+- **Selections and regions:** WorldEdit, FastAsyncWorldEdit (FAWE), WorldGuard.
+- **Block history and statistics:** CoreProtect (asynchronous Top-30 calculation).
+- **Economy and permissions:** Vault (escrow, supply exchange, quests), LuckPerms (temporary titles for Top-1 and the seasonal league).
+- **Guilds, clans, teams, and towns:** justTeams, SimpleClans, UltimateClans (UClans), BetterTeams, Guilds, Parties, Factions, SuperiorSkyblock2, Towny, Lands, HuskTowns, GriefPrevention, PlotSquared.
+- **Custom items:** CraftEngine, ItemsAdder, Nexo, Oraxen.
+- **Visuals, NPCs, and communication:** FancyNpcs (foreman NPC with the owner’s skin), **BulletinBoard 26.3** (physical 3D note board next to the NPC, movable by the owner), Citizens + Constructor 4.1, BlueMap, Squaremap, Dynmap.
+- **Infrastructure and compatibility:** PlaceholderAPI, PacketEvents (foreign ActionBar protection), Floodgate / Geyser (Bedrock), HikariCP MySQL/MariaDB + HuskSync, Folia, GameUI / zMenu (`ui.mode: CUSTOM_COMMAND` or `ProjectsUiProvider`).
+
+## 10. Configuration and Customization
+
+Main `config.yml` sections:
+
+- `branding:` — server name, chat prefix, currency name and abbreviation.
+- `gui-texts:` — GUI titles and tooltips with `&` color codes and `{server}`, `{project}`, `{currency}` variables. Titles are trimmed automatically to fit.
+- `placeholders:` — role prefixes, short role icons, project tags, and chat prefix formats.
+- `holograms:` — full HEX palette (`#RRGGBB`) and 3D Hologram background transparency.
+- `guilds:` — integration enablement, automatic project linking, assistant rights for guild leaders/officers, and automatic guild-member access to closed projects.
+- `performance:` — high-player-count tuning: per-player chunk/tick limits, schematic RAM cache size, concurrent-unpack limit, Round-Robin scanner batch size, and world filtering on join.
+- `storage:` — `YAML` (default) or `MYSQL` / `MARIADB` with a HikariCP pool and cross-server synchronization.
+- `integrations:`, `bulletin-board:`, `fancy-npcs:`, `coreprotect:`, `zone-hud:`, `zone-borders:`, `webmaps:`, `discord-webhook:`, `litematica-upload:`, `season-league:`, `project-hooks:`.
+
+## 11. Performance and High Player Counts
+
+The plugin and mod are designed for stable 20.0 TPS with 100–300+ players and dozens of active projects:
+
+- **O(1) chunk spatial index (`spatialChunkIndex`):** `BlockPlaceEvent`, `BlockBreakEvent`, container checks, and zone HUD checks do not scan all projects.
+- **Incremental block accounting + Round-Robin container scanning:** placed/broken blocks are counted immediately in memory; containers are scanned in batches (`max-projects-scanned-per-cycle`) to avoid periodic lag spikes.
+- **Prepared `.litematic` chunk cache + smoothed send queue:** a changed schematic is read and encoded once for all online players; packets are sent no faster than `max-chunks-per-tick-per-player` (default 2 chunks/tick), avoiding Netty pressure and join kicks.
+- **Guild reflection cache (5-second TTL):** chat/TAB placeholders do not repeatedly invoke guild APIs.
+- **Thread safety (`ConcurrentHashMap`):** safe parallel operation for events, PlaceholderAPI, CoreProtect, and Folia.
+- **Non-blocking client mod:** disk writes, SHA-256 hashing, and GZIP/NBT parsing run on the `BobLitematics-IO` background thread. Unchanged schematics are skipped by SHA-256; while the Minecraft window is inactive (`!isWindowActive()`), heavy 3D chunk rebuilding is deferred and applied smoothly at one schematic per tick after returning to the game.
+
+## 12. Security and Exploit Protection
+
+### Server Protection
+
+- **Prize-pool anti-dupe:** exclusive editing (`activePrizeEditors`, one editor per category), forced editor close before returning items on project deletion, and blocked `COLLECT_TO_CURSOR` interactions so decorative icons cannot be extracted by double-clicking.
+- **Quest-point anti-dupe:** `activeStorageViewers` tracking per container prevents double point awards when two players open the same chest.
+- **Economy protection:** `Double.isFinite()`, range checks (`1..1_000_000_000`), and `NumberFormatException` handling on every money command and chat prompt.
+- **`.litematic` upload channel protection:** packet size cap (`40 KB`), file size cap (`2 MB`), unpacked NBT cap (`16 MB`, protecting against GZIP bombs and oversized `Size` dimensions), an unpack semaphore, a global active-session cap (`32`), automatic cleanup of abandoned sessions, a `SYNC_LAYER_STATE` cooldown (`1.5 s`), an unconfirmed-proposal cap (`10` per project), and `guildOnly` checks.
+- **ID and chat input protection:** strict project-ID regex `^[a-zA-Z0-9_-]{1,32}$` (blocks `../` and YAML injection) and control-character filtering in chat prompts.
+
+### Client Protection Against Malicious Servers
+
+- **Hard limit in `SyncPayload`:** packets larger than `64 KB` are discarded before buffer allocation.
+- **GZIP magic (`0x1F 0x8B`) and path-traversal checks:** the client accepts only valid `.litematic` GZIP archives up to `4 MB` and verifies that the canonical output path starts with the sync directory before writing.
+- **Memory and spam limits:** at most `16` concurrent downloads, `40` synchronized schematics, and `16` deferred schematics while the window is inactive; coordinates/names are truncated and incoming layer packets are rate-limited (`200 ms`).
+
+## 13. Building from Source and Developer API
+
+### Build (Java 25 + Gradle)
+
+```bash
+# Server plugin
 cd server-plugin
 ./gradlew build
-# Готовый JAR: server-plugin/build/libs/
+# Output: server-plugin/build/libs/
 
-# Клиентский Fabric-мод (MC 26.3)
+# Client Fabric mod (MC 26.3)
 cd ../client-mod-litematica-sync
 ./gradlew build
-# Готовый JAR: client-mod-litematica-sync/build/libs/
-
-
+# Output: client-mod-litematica-sync/build/libs/
 ```
 
-### API для разработчиков
+### Developer API
 
-* Статический доступ: `MineCavernProjectsAPI` (получение проектов, прогресса, регистрация собственного UI-провайдера `ProjectsUiProvider` для замены сундучных меню на GameUI/кастомный интерфейс).
+- Static access: `MineCavernProjectsAPI` — read projects and progress, and register a custom `ProjectsUiProvider` to replace chest menus with GameUI or another interface.
+- Bukkit events (`me.minecavern.projects.api.event`): `ProjectCreateEvent`, `ProjectDeleteEvent`, `ProjectCompleteEvent`, `ProjectMoveEvent`, `ProjectProgressUpdateEvent`, `ProjectMilestoneEvent`, `ProjectBlueprintUploadEvent`, `ProjectNpcInteractEvent`, `ServerQuestStartEvent`, `ServerQuestCompleteEvent`.
 
-* События Bukkit (`me.minecavern.projects.api.event`): `ProjectCreateEvent`, `ProjectDeleteEvent`, `ProjectCompleteEvent`, `ProjectMoveEvent`, `ProjectProgressUpdateEvent`, `ProjectMilestoneEvent`, `ProjectBlueprintUploadEvent`, `ProjectNpcInteractEvent`, `ServerQuestStartEvent`, `ServerQuestCompleteEvent`.
+## 14. Use Cases and Server Pitch
 
----
+### The problem
 
-## 14. Презентация для магазина: как связка плагина и мода меняет сервер к лучшему
+On a typical survival server, large public builds (spawn, hubs, guild cities, farms) are built by one or two players because nobody knows which blocks are needed, how many are already collected, where to deliver them, where to place them, or how to share the `.litematic` without sending files through Discord.
 
-### Главная проблема SMP-серверов, которую решает Bob Litematics
-На обычном выживании крупные общественные постройки (спавн, хабы, города гильдий, фермы) почти всегда упираются в один и тот же тупик: **строит 1–2 человека**, потому что остальным игрокам непонятно, какие блоки нужны, сколько уже собрали, куда их нести, где именно ставить и как синхронизировать `.litematic` схему без ручной пересылки файлов в Discord.
+**Bob Litematics** turns construction into live team content and an economic driver.
 
-**Bob Litematics** превращает строительство из одиночной рутины в **живой командный контент и экономический двигатель сервера**.
+### Six player-facing scenarios
 
-### 6 главных сценариев использования игроками
+1. **Server-wide projects without chaos:** the owner selects a zone and uploads a `.litematic` in-game. Players with the mod immediately receive a 3D hologram; the plugin builds the complete material list. Players without the mod and Bedrock players still see resource lists, storage coordinates, and 3D zone borders.
+2. **Synchronized layer-by-layer construction:** the owner or foreman changes a Litematica layer and clicks **Show this layer to everyone**; the whole crew sees the same floor immediately.
+3. **Division of labor:** players claim specific materials, accept paid **Supply Exchange** orders, or deliver priority resources (`×1 / ×2 / ×3`) to storage for quest points. Storage deposits and block placement happen in parallel, with automatic progress tracking.
+4. **Economy, motivation, and competition:** anyone can contribute to the **escrow fund** (`/bob fund`), the owner configures three **prize pools** (Overall / Quests / Impact for first through third place), and timed sprints (for example, “build +25% between 16:00 and 20:00”) keep the project active. Rewards are delivered safely through `/bob claim`; completed projects move to the gallery with a memorial plaque and gold web-map marker.
+5. **Guild cities and bases:** projects link to justTeams, SimpleClans, Towny, Lands, and other guild providers. Guild leaders receive assistant rights, can add the whole guild to the crew in one click, enable guild-only access, and call guild members to the site. Guilds compete in a separate construction ranking, and a **3D BulletinBoard** next to each project NPC lets members leave notes asynchronously.
+6. **Safe collaborative architecture:** regular players can submit `.litematic` proposals; the owner reviews them in an **unlocked 3D preview**, then approves or rolls back in one click, with full protection against schematic substitution and griefing.
 
-1. **Общесерверные стройки без хаоса (Спавн, Ивент-арены, Хабы)**
-   - Главный строитель выделяет зону и загружает `.litematic` прямо из игры — через секунду у всех игроков с модом появляется готовая 3D-голограмма в нужных координатах, а плагин сам формирует список всех требуемых блоков.
-   - Игроки без мода и с Bedrock видят те же списки ресурсов, координаты склада и 3D-границы зон. Больше никаких «скиньте схему в дискорд» и «а какие блоки ещё нужны?».
+### Short pitch
 
-2. **Синхронное строительство по слоям всей бригадой**
-   - Главный строитель или Прораб в 1 клик переключает слой в Litematica и нажимает **«Показать этот слой всем»** — у всей бригады мгновенно подсвечивается один и тот же этаж. Игроки строят синхронно, не мешая друг другу и не допуская ошибок в перекрытиях.
-
-3. **Разделение труда: добытчики, снабженцы и строители**
-   - Не каждый игрок любит строить по схемам, но многие любят добывать ресурсы или торговать. В Bob Litematics игроки берут на себя конкретные материалы в GUI, закрывают оплачиваемые заявки на **Бирже поставок** или приносят приоритетные ресурсы (`×1 / ×2 / ×3`) на склад за очки квестов.
-   - Пополнение склада и укладка блоков идут **параллельно**, а прогресс считается честно и автоматически.
-
-4. **Экономика, мотивация и живая конкуренция (Эскроу + Призовые пулы + Спринты)**
-   - Любой игрок может вложиться в **Эскроу-фонд** стройки (`/bob fund`), а Главный строитель раскладывает реальные предметы в **3 призовых пула** (Overall / Квесты / Импакт за 1–3 места) и запускает **вечерние спринты** (например, *«с 16:00 до 20:00 строим +25%»*).
-   - По завершении стройки награды автоматически распределяются среди лучших строителей (с безопасной выдачей через `/bob claim`), а объект попадает в **Витрину завершённых проектов** с памятной табличкой и золотой меткой на веб-карте.
-
-5. **Строительство городов и баз гильдий (`justTeams`, `SimpleClans`, `Towny`, `Lands` и др.)**
-   - Проекты автоматически привязываются к гильдии, лидер гильдии получает права Помощника, в 1 клик добавляет всю гильдию в бригаду, включает режим «Только для гильдии» и созывает согильдийцев на стройку.
-   - Между гильдиями формируется отдельный **Рейтинг строительных гильдий**, а возле NPC каждой стройки стоит **3D-доска записок (`BulletinBoard`)**, где участники оставляют заметки и задачи друг другу даже в разное время онлайна.
-
-6. **Безопасная совместная работа над архитектурой (Предложения и История версий)**
-   - Обычные игроки могут предлагать свои варианты `.litematic` схем, а Главный строитель оценивает их в **разблокированном 3D-предпросмотре**, утверждает или откатывает в 1 клик — с полной защитой от подмены схем и грифа.
-
-### Краткое TLDR (Modrinth / SpigotMC / BuiltByBit)
-> **Bob Litematics** — это экосистема совместного строительства для Paper/Leaf/Folia 26.3 + Fabric-мод на Litematica. Загружайте `.litematic` прямо из игры, синхронизируйте слои всей бригаде в 1 клик, ведите автоматический учёт складов и поставленных блоков с Топ-30 CoreProtect, мотивируйте игроков эскроу-фондами, биржей поставок, призовыми сундуками, спринтами и рейтингами гильдий. Высокая производительность (O(1) пространственный индекс, кэш чанков, фоновый I/O без фризов), полная кастомизация под бренд вашего сервера и двусторонняя защита от эксплойтов.
+> **Bob Litematics** is a collaborative construction ecosystem for Paper/Leaf/Folia 26.3 with a Fabric Litematica companion mod. Upload `.litematic` files in-game, synchronize layers to the whole crew in one click, track storage and placed blocks automatically with CoreProtect Top-30, and motivate players with escrow funds, a supply exchange, item prize chests, timed sprints, and guild rankings. Built for high player counts with an O(1) spatial index, chunk caching, and background client I/O.
